@@ -52,7 +52,7 @@ function useSeoMeta() {
       setMeta('theme-color', s.themeColor);
       setOg('og:title', SITE_TITLE);
       setOg('og:description', s.ogDescription);
-      setOg('og:image', s.ogImage);
+      setOg('og:image', '/images/studio50-logo.png');
       setOg('og:type', 'website');
 
       const setIcon = (rel, href) => {
