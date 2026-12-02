@@ -8,6 +8,7 @@ import AdminPage from './pages/AdminPage';
 import api from './utils/api';
 
 const SITE_TITLE = 'studio50';
+const SITE_DESCRIPTION = 'Studio 50 — Creative Studio.';
 
 // Icons that ship with the repo. If SEO still points at one of these while the
 // CMS has a real brand logo, the logo wins — otherwise the tab keeps showing
@@ -47,11 +48,11 @@ function useSeoMeta() {
         el.setAttribute('content', content);
       };
 
-      setMeta('description', s.metaDescription);
+      setMeta('description', SITE_DESCRIPTION);
       setMeta('keywords', s.keywords);
       setMeta('theme-color', s.themeColor);
       setOg('og:title', SITE_TITLE);
-      setOg('og:description', s.ogDescription);
+      setOg('og:description', SITE_DESCRIPTION);
       setOg('og:image', '/images/studio50-logo.png');
       setOg('og:type', 'website');
 
