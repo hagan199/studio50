@@ -23,7 +23,7 @@ const SECTION_LABELS = {
   whyHMR: 'Why HMR',
   latestContent: 'Latest Content',
   credibility: 'Credibility',
-  marquee: 'Marquee',
+  marquee: 'Our Services',
   roadmap: 'Roadmap',
   cta: 'CTA Section',
   contact: 'Contact',

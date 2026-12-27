@@ -13,7 +13,7 @@ const SECTIONS = [
     fields: { background: 'Background', heading: 'Heading', text: 'Text' },
   },
   {
-    key: 'marquee', label: 'Gallery / Marquee', desc: 'Scrolling image gallery',
+    key: 'marquee', label: 'Our Services', desc: 'Service panels on the homepage',
     fields: { background: 'Background', heading: 'Heading', accent: 'Accent Text' },
   },
   {
@@ -277,7 +277,7 @@ export default function ThemeEditor() {
             <p style={{ fontSize: '0.8rem', color: '#666', marginBottom: '16px' }}>Control section padding and container width.</p>
             {[
               { key: 'sectionPaddingY', label: 'Section Padding (Y)', min: 20, max: 160, step: 5, def: 80, unit: 'px' },
-              { key: 'containerWidth', label: 'Container Max Width', min: 800, max: 1600, step: 50, def: 1100, unit: 'px' },
+              { key: 'containerWidth', label: 'Container Max Width', min: 800, max: 1600, step: 50, def: 1400, unit: 'px' },
             ].map((f) => (
               <div key={f.key} className="admin-range-row">
                 <span className="admin-range-row__label">{f.label}</span>

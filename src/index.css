@@ -22,7 +22,9 @@
   --font-size-body-normal: 1rem;
   --font-size-body-small: 0.9rem;
   --section-padding-y: 80px;
-  --container-max-width: 1100px;
+  /* One page width for the navbar, hero and every section, so the logo and
+     all content share the same left and right edges (with width: 90%). */
+  --container-max-width: 1400px;
   --radius-button: 6px;
   --radius-card: 16px;
   --radius-badge: 10px;
@@ -261,7 +263,7 @@ h4 {
 /* ── Container ───────────────────────────── */
 .container {
   width: 90%;
-  max-width: var(--container-max-width, 1100px);
+  max-width: var(--container-max-width, 1400px);
   margin-left: auto;
   margin-right: auto;
 }

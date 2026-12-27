@@ -350,7 +350,7 @@ export default function ContentEditor() {
 
       {/* Marquee / What HMR Seeks */}
       {content.marquee && (
-        <Section title="What HMR Seeks (Marquee)" count={content.marquee.categories.length}>
+        <Section title="Our Services" count={content.marquee.categories.length}>
           <div className="admin-field">
             <label className="admin-field__label">Heading</label>
             <input className="admin-field__input" value={content.marquee.heading} onChange={(e) => update('marquee', 'heading', e.target.value)} />
@@ -363,21 +363,26 @@ export default function ContentEditor() {
             <label className="admin-field__label">Footer Note</label>
             <textarea className="admin-field__textarea" rows={2} value={content.marquee.footerNote} onChange={(e) => update('marquee', 'footerNote', e.target.value)} />
           </div>
-          <h4 className="admin-item-card__heading">Categories</h4>
+          <h4 className="admin-item-card__heading">Services</h4>
           {content.marquee.categories.map((cat, i) => (
             <div key={cat.id} className="admin-item-card">
               <div className="admin-item-card__header">
-                <strong className="admin-item-card__title">{cat.label || `Category ${i + 1}`}</strong>
+                <strong className="admin-item-card__title">{cat.label || `Service ${i + 1}`}</strong>
                 <button className="admin-btn admin-btn--danger admin-btn--sm" onClick={() => removeArrayObj('marquee', 'categories', i)}>X</button>
               </div>
               <div className="admin-field">
                 <label className="admin-field__label">Label</label>
                 <input className="admin-field__input" value={cat.label} onChange={(e) => updateArrayObj('marquee', 'categories', i, 'label', e.target.value)} />
               </div>
-              <ImageField label="Category Image" value={cat.imageUrl} onChange={(url) => updateArrayObj('marquee', 'categories', i, 'imageUrl', url)} category="marquee" />
+              <div className="admin-field">
+                <label className="admin-field__label">Description</label>
+                <textarea className="admin-field__textarea" rows={2} value={cat.description ?? ''} onChange={(e) => updateArrayObj('marquee', 'categories', i, 'description', e.target.value)} />
+                <span className="admin-field__hint">Shown when the panel is open. Empty = the description of the matching service in Admin → Services.</span>
+              </div>
+              <ImageField label="Image" value={cat.imageUrl} onChange={(url) => updateArrayObj('marquee', 'categories', i, 'imageUrl', url)} category="marquee" />
             </div>
           ))}
-          <button className="admin-btn admin-btn--secondary" onClick={() => addArrayObj('marquee', 'categories', { label: '', imageUrl: '', alt: false })}>+ Add Category</button>
+          <button className="admin-btn admin-btn--secondary" onClick={() => addArrayObj('marquee', 'categories', { label: '', description: '', imageUrl: '' })}>+ Add Service</button>
         </Section>
       )}
 

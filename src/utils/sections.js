@@ -4,7 +4,7 @@
 export const DEFAULT_SECTIONS = [
   { id: 'hero', label: 'Hero', visible: true, order: 0 },
   // The "Our Services" block.
-  { id: 'marquee', label: 'Marquee', visible: true, order: 1 },
+  { id: 'marquee', label: 'Our Services', visible: true, order: 1 },
   { id: 'auditionProcess', label: 'Audition Process', visible: true, order: 2 },
   { id: 'whyHMR', label: 'Why HMR', visible: true, order: 3 },
   { id: 'latestContent', label: 'Latest Content', visible: true, order: 4 },
@@ -25,7 +25,7 @@ export const DEFAULT_SECTIONS = [
  * is hidden. Each listed section renders a <ServiceAnchor> for its ids.
  */
 export const SERVICE_LINK_TARGETS = {
-  graphicdesign: 'Our Services marquee',
+  graphicdesign: 'Our Services',
   photography: 'Why HMR — "What we do" column',
   videography: 'Recent Projects (videos)',
   liveproductions: 'Roadmap (showcases & finale)',
