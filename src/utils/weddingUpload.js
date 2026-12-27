@@ -1,0 +1,81 @@
+import api from './api';
+
+export const WEDDING_ACCEPT = 'image/jpeg,image/png,image/webp,image/avif';
+const PREVIEW_EDGE = 2000;
+const THUMB_EDGE = 700;
+const COVER_EDGE = 2400;
+
+const canvasJpeg = (canvas, quality) =>
+  new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('This photo could not be processed'))), 'image/jpeg', quality);
+  });
+
+function drawScaled(source, maxEdge) {
+  const scale = Math.min(1, maxEdge / Math.max(source.width, source.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(source.width * scale));
+  canvas.height = Math.max(1, Math.round(source.height * scale));
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff'; // transparent PNGs would otherwise turn black
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+async function decode(file) {
+  if (!WEDDING_ACCEPT.split(',').includes(file.type)) throw new Error('Unsupported file type (JPG, PNG, WEBP or AVIF only)');
+  try {
+    return await createImageBitmap(file);
+  } catch {
+    throw new Error('This file could not be read as an image');
+  }
+}
+
+/** Make the web-sized copies of a photo. The original itself is never altered. */
+export async function prepareWeddingPhoto(file) {
+  const bitmap = await decode(file);
+  try {
+    const { width, height } = bitmap;
+    const preview = drawScaled(bitmap, PREVIEW_EDGE);
+    // Scaling the preview down again is quicker than starting from the original.
+    const thumb = drawScaled(preview, THUMB_EDGE);
+    return {
+      file, width, height,
+      preview: await canvasJpeg(preview, 0.85),
+      thumb: await canvasJpeg(thumb, 0.8),
+    };
+  } finally {
+    bitmap.close?.();
+  }
+}
+
+const multipart = { 'Content-Type': 'multipart/form-data' };
+
+export async function uploadWeddingPhoto(galleryId, prepared, collectionId, onProgress) {
+  const form = new FormData();
+  form.append('name', prepared.file.name);
+  form.append('width', prepared.width);
+  form.append('height', prepared.height);
+  form.append('collectionId', collectionId || '');
+  form.append('original', prepared.file);
+  form.append('preview', prepared.preview, 'preview.jpg');
+  form.append('thumb', prepared.thumb, 'thumb.jpg');
+  const res = await api.post(`/api/weddings/admin/galleries/${galleryId}/photos`, form, {
+    headers: multipart,
+    onUploadProgress: (e) => e.total && onProgress?.(Math.round((e.loaded / e.total) * 100)),
+  });
+  return res.data;
+}
+
+export async function uploadWeddingCover(galleryId, file) {
+  const bitmap = await decode(file);
+  const form = new FormData();
+  try {
+    form.append('cover', await canvasJpeg(drawScaled(bitmap, COVER_EDGE), 0.86), 'cover.jpg');
+  } finally {
+    bitmap.close?.();
+  }
+  const res = await api.post(`/api/weddings/admin/galleries/${galleryId}/cover`, form, { headers: multipart });
+  return res.data;
+}

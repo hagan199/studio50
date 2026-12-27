@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import HomePage from './pages/HomePage';
 import GraduationPage from './pages/GraduationPage';
+import WeddingsPage from './pages/WeddingsPage';
+import WeddingGalleryPage from './pages/WeddingGalleryPage';
 import TeamMemberPage from './pages/TeamMemberPage';
 import AdminLogin from './components/admin/AdminLogin';
 import AdminPage from './pages/AdminPage';
@@ -81,6 +83,8 @@ export default function App() {
     <Routes>
       <Route path="/" element={<HomePage />} />
       <Route path="/graduation" element={<GraduationPage />} />
+      <Route path="/weddings" element={<WeddingsPage />} />
+      <Route path="/weddings/:slug" element={<WeddingGalleryPage />} />
       <Route path="/team/:slug" element={<TeamMemberPage />} />
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route path="/admin/*" element={<AdminPage />} />

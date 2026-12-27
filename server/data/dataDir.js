@@ -18,7 +18,7 @@ const defaultDir = __dirname;
 export async function initDataDir() {
   await fs.mkdir(dataDir, { recursive: true });
 
-  const defaults = ["content.json", "services.json", "contact.json", "menu.json", "theme.json", "seo.json", "graduation.json", "team.json"];
+  const defaults = ["content.json", "services.json", "contact.json", "menu.json", "theme.json", "seo.json", "graduation.json", "team.json", "weddings.json"];
 
   for (const file of defaults) {
     const target = path.join(dataDir, file);
@@ -37,6 +37,7 @@ export async function initDataDir() {
   await migrateGraduationAdditionalServices();
   await runMigration("graduation.json", "additional-services-fill-defaults", fillAdditionalServicesDefaults);
   await runMigration("menu.json", "team-menu-link", addTeamMenuLink);
+  await runMigration("menu.json", "weddings-menu-link", addWeddingsMenuLink);
   await runMigration("content.json", "team-homepage-section", addTeamHomepageSection);
   await runMigration("content.json", "hide-legacy-cta-section", hideLegacyCtaSection);
 }
@@ -106,6 +107,19 @@ function addTeamMenuLink(menu) {
   items.push({ id: "menu-team", label: "Our Team", href: "#team", order });
   menu.items = items;
   return "Added Our Team link to menu";
+}
+
+/** Add the "Weddings" link (/weddings) to the menu, right after Graduation. */
+function addWeddingsMenuLink(menu) {
+  const items = Array.isArray(menu.items) ? menu.items : [];
+  if (items.some((item) => item.href === "/weddings")) return "Weddings link already present";
+
+  const grad = items.find((item) => item.href === "/graduation");
+  const order = (grad ? grad.order ?? 0 : items.reduce((max, item) => Math.max(max, item.order ?? 0), 0)) + 1;
+  for (const item of items) if ((item.order ?? 0) >= order) item.order = (item.order ?? 0) + 1;
+  items.push({ id: "menu-weddings", label: "Weddings", href: "/weddings", order });
+  menu.items = items;
+  return "Added Weddings link to menu";
 }
 
 /** Add the Our Team block to a saved homepage layout, before the CTA/Contact. */

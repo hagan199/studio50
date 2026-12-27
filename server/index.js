@@ -16,12 +16,15 @@ import seoRoutes from "./routes/seo.js";
 import graduationRoutes from "./routes/graduation.js";
 import videosRoutes from "./routes/videos.js";
 import teamRoutes from "./routes/team.js";
+import weddingsRoutes from "./routes/weddings.js";
+import { initWeddingStore } from "./utils/weddingStore.js";
 import { initDataDir } from "./data/dataDir.js";
 
 dotenv.config();
 
 // Initialize persistent data directory (copies defaults on first deploy)
 await initDataDir();
+await initWeddingStore();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -32,7 +35,14 @@ const PORT = process.env.PORT || 3001;
 console.log("[auth] ADMIN_PASSWORD set:", Boolean(process.env.ADMIN_PASSWORD));
 console.log("[auth] JWT_SECRET set:", Boolean(process.env.JWT_SECRET));
 
+// Behind a hosting proxy (Railway/Render) the visitor's address and https are
+// only visible in the forwarded headers. TRUST_PROXY = number of proxies.
+const defaultProxies = process.env.NODE_ENV === "production" || process.env.RAILWAY_ENVIRONMENT_NAME ? 1 : 0;
+app.set("trust proxy", Number(process.env.TRUST_PROXY ?? defaultProxies));
+
 app.use(cors());
+// Saving a wedding sends the order and caption of every photo in it.
+app.use("/api/weddings/admin", express.json({ limit: "4mb" }));
 app.use(express.json());
 
 // Serve uploaded files (use persistent volume in production)
@@ -73,6 +83,13 @@ app.use("/api/seo", seoRoutes);
 app.use("/api/graduation", graduationRoutes);
 app.use("/api/videos", videosRoutes);
 app.use("/api/team", teamRoutes);
+app.use("/api/weddings", weddingsRoutes);
+
+// Private wedding galleries must stay out of search results.
+app.use("/weddings/:slug", (req, res, next) => {
+  res.set("X-Robots-Tag", "noindex, nofollow");
+  next();
+});
 
 // Serve React build in production
 const distDir = path.join(__dirname, "..", "dist");

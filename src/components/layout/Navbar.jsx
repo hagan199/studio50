@@ -15,6 +15,7 @@ const fallbackNavLinks = [
   { label: 'Our Team', href: '#team' },
   { label: 'Contact Us', href: '#contact' },
   { label: 'Graduation', href: '/graduation' }, 
+  { label: 'Weddings', href: '/weddings' },
 ];
 
 const DEFAULT_NAVIGATION = { ctaText: 'Get in Touch', ctaLink: '#contact' };

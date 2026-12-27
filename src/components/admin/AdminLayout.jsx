@@ -18,6 +18,10 @@ const navItems = [
     icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/><line x1="22" y1="10" x2="22" y2="16"/></svg>,
   },
   {
+    to: '/admin/weddings', label: 'Weddings',
+    icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="14" r="6"/><circle cx="16" cy="14" r="6"/><path d="M8 8 6 4h4z"/></svg>,
+  },
+  {
     to: '/admin/team', label: 'Our Team',
     icon: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>,
   },
@@ -43,10 +47,14 @@ const navItems = [
   },
 ];
 
+// Which public page the Preview button opens for each editor.
+const previewPages = { '/admin/graduation': '/graduation', '/admin/weddings': '/weddings' };
+
 const pageTitles = {
   '/admin': 'Content Editor',
   '/admin/menu': 'Menu',
   '/admin/graduation': 'Graduation Page',
+  '/admin/weddings': 'Weddings',
   '/admin/team': 'Our Team',
   '/admin/services': 'Services',
   '/admin/contact': 'Contact Info',
@@ -152,7 +160,7 @@ export default function AdminLayout() {
       {previewOpen && (
         <PreviewPane
           onClose={() => setPreviewOpen(false)}
-          page={location.pathname.startsWith('/admin/graduation') ? '/graduation' : '/'}
+          page={previewPages[location.pathname] || '/'}
         />
       )}
     </div>

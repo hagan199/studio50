@@ -3,6 +3,18 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+/** True when the request carries a valid admin token. Never rejects. */
+export function isAdminRequest(req) {
+  const header = req.headers.authorization || '';
+  if (!header.startsWith('Bearer ')) return false;
+  try {
+    jwt.verify(header.slice(7), process.env.JWT_SECRET);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function authMiddleware(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {

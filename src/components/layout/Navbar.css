@@ -189,13 +189,13 @@
   transform: rotate(-45deg) translate(5px, -5px);
 }
 
-/* Small desktops / landscape tablets: the full menu (seven links since the
-   Graduation page) is wider than the bar between the mobile breakpoint and
-   ~1200px and was pushing the last link off-screen. Tighten the spacing only. */
-@media screen and (min-width: 992px) and (max-width: 1199px) {
+/* The full menu (nine links since the Weddings page) plus logo and button only
+   fits the bar with tighter spacing. Below 1200px it cannot fit at all, so the
+   slide-out menu takes over there. */
+@media screen and (min-width: 1200px) {
   .nav-container {
     width: 94%;
-    gap: 12px;
+    gap: 8px;
   }
 
   .nav-menu {
@@ -204,13 +204,13 @@
   }
 
   .nav-link {
-    padding: 8px 8px;
+    padding: 8px 7px;
     letter-spacing: 0.2px;
   }
 
   .nav-link::after {
-    left: 8px;
-    right: 8px;
+    left: 7px;
+    right: 7px;
   }
 
   .nav-cta {
@@ -219,7 +219,7 @@
   }
 }
 
-@media screen and (max-width: 991px) {
+@media screen and (max-width: 1199px) {
   .menu-button {
     display: flex;
   }

@@ -1,0 +1,33 @@
+// Small form pieces shared by the two wedding editors.
+
+export function Field({ label, hint, children }) {
+  return (
+    <div className="admin-field">
+      <label className="admin-field__label">{label}</label>
+      {children}
+      {hint && <span className="admin-field__hint">{hint}</span>}
+    </div>
+  );
+}
+
+export const Input = ({ value, onChange, ...rest }) => (
+  <input className="admin-field__input" value={value ?? ''} onChange={(e) => onChange(e.target.value)} {...rest} />
+);
+export const Area = ({ value, onChange, rows = 2, ...rest }) => (
+  <textarea className="admin-field__textarea" rows={rows} value={value ?? ''} onChange={(e) => onChange(e.target.value)} {...rest} />
+);
+
+export function GalleryStatus({ gallery }) {
+  const [text, live] = !gallery.published
+    ? ['Draft', false]
+    : gallery.accessEnabled ? ['Published', true] : ['Access revoked', false];
+  return <span className={`admin-status-pill admin-status-pill--${live ? 'live' : 'draft'}`}>{text}</span>;
+}
+
+const PASSWORD_WORDS = ['gold', 'rose', 'lily', 'pearl', 'dance', 'honey', 'velvet', 'sunset', 'garden', 'candle', 'silver', 'jasmine', 'ribbon', 'melody', 'cocoa', 'palm'];
+
+/** Easy to read out at a reception, random enough to resist guessing. */
+export function suggestPassword() {
+  const [a, b, n] = crypto.getRandomValues(new Uint32Array(3));
+  return `${PASSWORD_WORDS[a % PASSWORD_WORDS.length]}-${PASSWORD_WORDS[b % PASSWORD_WORDS.length]}-${1000 + (n % 9000)}`;
+}

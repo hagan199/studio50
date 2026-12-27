@@ -43,6 +43,12 @@
       "order": 8
     },
     {
+      "id": "menu-weddings",
+      "label": "Weddings",
+      "href": "/weddings",
+      "order": 9
+    },
+    {
       "id": "menu-team",
       "label": "Our Team",
       "href": "#team",
@@ -51,6 +57,7 @@
   ],
   "migrations": [
     "graduation-menu-link",
-    "team-menu-link"
+    "team-menu-link",
+    "weddings-menu-link"
   ]
 }

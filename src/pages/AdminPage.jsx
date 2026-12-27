@@ -8,6 +8,7 @@ import ImageUploader from '../components/admin/ImageUploader';
 import MenuEditor from '../components/admin/MenuEditor';
 import SeoEditor from '../components/admin/SeoEditor';
 import GraduationEditor from '../components/admin/GraduationEditor';
+import WeddingsEditor from '../components/admin/WeddingsEditor';
 import TeamEditor from '../components/admin/TeamEditor';
 
 export default function AdminPage() {
@@ -17,6 +18,7 @@ export default function AdminPage() {
         <Route index element={<ContentEditor />} />
         <Route path="menu" element={<MenuEditor />} />
         <Route path="graduation" element={<GraduationEditor />} />
+        <Route path="weddings" element={<WeddingsEditor />} />
         <Route path="team" element={<TeamEditor />} />
         <Route path="services" element={<ServicesEditor />} />
         <Route path="contact" element={<ContactEditor />} />

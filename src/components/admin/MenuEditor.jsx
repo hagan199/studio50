@@ -17,6 +17,7 @@ const STATIC_ANCHORS = [
   { value: '#team', label: 'Our Team' },
   { value: '#contact', label: 'Contact' },
   { value: '/graduation', label: 'Graduation page' },
+  { value: '/weddings', label: 'Weddings page' },
 ];
 
 export default function MenuEditor() {

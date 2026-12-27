@@ -1,0 +1,366 @@
+/* ── Weddings page and private galleries ──────────────────────
+   Builds on the homepage hero and the Graduation layout classes;
+   only wedding-specific pieces live here. */
+
+.wed-page #main { background: #fff; }
+.wed-prewrap { white-space: pre-line; }
+
+/* ── Hero ── */
+.wed-hero { background: linear-gradient(135deg, #0d0d0d 0%, #1e1e1e 60%, #2a1515 100%); }
+.wed-hero--compact { min-height: 82vh; }
+.wed-hero__skeleton { position: absolute; inset: 0; border-radius: 0; }
+
+.wed-hashtag {
+  margin-top: 18px;
+  color: #fff;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+/* ── Password gate ── */
+.wed-gate {
+  margin-top: 32px;
+  max-width: 560px;
+}
+
+.wed-gate__label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.wed-gate__row {
+  display: flex;
+  gap: 12px;
+}
+
+.wed-gate__field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.wed-gate__field input {
+  width: 100%;
+  height: 100%;
+  min-height: 52px;
+  padding: 0 70px 0 18px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-family: inherit;
+  font-size: 1rem;
+  backdrop-filter: blur(6px);
+}
+
+.wed-gate__field input::placeholder { color: rgba(255, 255, 255, 0.6); }
+
+.wed-gate__field input:focus {
+  outline: none;
+  border-color: #fff;
+}
+
+.wed-gate__field input[aria-invalid='true'] { border-color: #ff7a7a; }
+
+.wed-gate__show {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 10px 12px;
+  border: none;
+  background: none;
+  color: rgba(255, 255, 255, 0.8);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wed-gate .hero-btn:disabled { opacity: 0.7; cursor: progress; }
+
+.wed-gate__error {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #ffb4b4;
+  font-size: 0.92rem;
+}
+
+/* ── How it works ── */
+.wed-experience { background: #f6f5f2; }
+
+.wed-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+  list-style: none;
+}
+
+.wed-step,
+.wed-detail {
+  background: #fff;
+  border: 1px solid #ebe9e4;
+  border-radius: var(--radius-card, 16px);
+  padding: 32px 28px;
+}
+
+.wed-step__number {
+  display: block;
+  font-size: 2.4rem;
+  font-weight: 800;
+  letter-spacing: -1.5px;
+  line-height: 1;
+  color: var(--color-primary-red, #fb3131);
+  margin-bottom: 20px;
+}
+
+.wed-step__title,
+.wed-detail__title {
+  font-size: 1.25rem;
+  letter-spacing: -0.3px;
+  color: var(--color-black, #171717);
+  margin-bottom: 8px;
+}
+
+.wed-step__text,
+.wed-detail__text {
+  color: #666;
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+/* ── Listed weddings ── */
+.wed-showcase { background: #fff; }
+
+.wed-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 380px));
+  justify-content: center;
+  gap: 28px 24px;
+}
+
+.wed-card { display: block; }
+
+.wed-card__media {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--radius-card, 16px);
+  overflow: hidden;
+  background: linear-gradient(135deg, #1e1e1e, #3a1f1f);
+}
+
+.wed-card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.8s var(--ease-smooth, ease);
+}
+
+.wed-card:hover .wed-card__media img { transform: scale(1.04); }
+
+.wed-card__lock {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 50px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.wed-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 4px 0;
+}
+
+.wed-card__date { color: #666; font-size: 0.85rem; }
+
+.wed-card__names {
+  color: var(--color-black, #171717);
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+}
+
+.wed-card__intro {
+  color: #666;
+  font-size: 0.92rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wed-card__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  color: var(--color-primary-red, #fb3131);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.wed-card__link svg { transition: transform 0.3s ease; }
+.wed-card:hover .wed-card__link svg { transform: translateX(4px); }
+
+/* ── Story and details ── */
+.wed-story { background: #fff; }
+
+.wed-story__inner {
+  width: 90%;
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.wed-story__inner .grad-header { margin-bottom: 32px; }
+
+.wed-story__inner > p {
+  color: #444;
+  font-size: 1.1rem;
+  line-height: 1.8;
+}
+
+.wed-story__inner > p + p { margin-top: 1.2em; }
+
+.wed-details { background: #f6f5f2; }
+
+.wed-details__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 360px));
+  justify-content: center;
+  gap: 20px;
+}
+
+.wed-detail__link {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 4px 0;
+  color: var(--color-primary-red, #fb3131);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.wed-detail__link:hover { text-decoration: underline; }
+
+/* ── Photographs ── */
+.wed-download-all {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.wed-download-all .button {
+  gap: 10px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.wed-photo__open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  cursor: zoom-in;
+}
+
+.wed-photo__download {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: #171717;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.25s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.wed-photo:hover .wed-photo__download,
+.wed-photo__download:focus-visible { opacity: 1; }
+
+.wed-photo__download:hover {
+  background: var(--color-primary-red, #fb3131);
+  color: #fff;
+}
+
+/* No hover on touch: keep the download button visible */
+@media (hover: none) {
+  .wed-photo__download { opacity: 1; }
+}
+
+.wed-photo__open:focus-visible { outline-offset: -3px; }
+
+.wed-leave {
+  margin-top: 40px;
+  text-align: center;
+  color: #666;
+  font-size: 0.88rem;
+}
+
+.wed-leave button {
+  padding: 6px;
+  border: none;
+  background: none;
+  color: #171717;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Above the lightbox (2000): downloads can fail from there too */
+.wed-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 2100;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
+  padding: 12px 20px;
+  border-radius: 12px;
+  background: #171717;
+  color: #fff;
+  font-size: 0.9rem;
+  text-align: center;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+
+.wed-toast--info { z-index: 90; }
+
+/* ── Mobile ── */
+@media screen and (max-width: 767px) {
+  .wed-hero .hero__inner { padding-top: 130px; padding-bottom: 72px; }
+  .wed-gate__row { flex-direction: column; }
+  .wed-step, .wed-detail { padding: 26px 22px; }
+  .wed-photo__download { top: 6px; right: 6px; }
+  .wed-download-all { flex-direction: column; }
+}

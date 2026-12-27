@@ -1,0 +1,48 @@
+{
+  "hero": {
+    "label": "Weddings",
+    "headline": "Your love story, kept beautifully.",
+    "subheadline": "Wedding photography and films by Studio50 — delivered in your own private online gallery, ready to share with everyone who celebrated with you.",
+    "imageUrl": "",
+    "ctaText": "Book Your Wedding",
+    "ctaLink": "#contact",
+    "secondaryCtaText": "How It Works",
+    "secondaryCtaLink": "#wedding-experience"
+  },
+  "experience": {
+    "label": "The Experience",
+    "heading": "Your own wedding gallery",
+    "description": "Every Studio50 couple receives a personal gallery page to share with family and friends.",
+    "visible": true,
+    "items": [
+      {
+        "id": "exp-1",
+        "title": "We capture the day",
+        "text": "From the first preparations to the last dance, our team photographs every moment that matters."
+      },
+      {
+        "id": "exp-2",
+        "title": "You get a private page",
+        "text": "Your names, your date and your story, with your photographs protected by a password only you share."
+      },
+      {
+        "id": "exp-3",
+        "title": "Your guests relive it",
+        "text": "Guests open the link, enter the password and download high-resolution photographs. No account needed."
+      }
+    ]
+  },
+  "showcase": {
+    "label": "Celebrations",
+    "heading": "Recent Weddings",
+    "description": "Were you a guest? Open the wedding and enter the password the couple gave you.",
+    "visible": true
+  },
+  "portfolio": {
+    "label": "Portfolio",
+    "heading": "Moments We Love",
+    "description": "",
+    "visible": true,
+    "items": []
+  }
+}

@@ -2036,3 +2036,69 @@ select.admin-field__input option {
     justify-content: flex-end;
   }
 }
+
+/* ==================== Weddings editor ==================== */
+.wed-admin-row,
+.wed-admin-actions,
+.wed-admin-toolbar,
+.wed-admin-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.wed-admin-row .admin-field__input { flex: 1 1 220px; }
+.wed-admin-actions { margin-bottom: 12px; }
+.wed-admin-toolbar { margin-top: 16px; }
+
+.wed-admin-toolbar .admin-field__input,
+.wed-admin-inline .admin-field__input {
+  width: auto;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+.wed-admin-inline {
+  margin-top: 12px;
+  color: #999;
+  font-size: 0.85rem;
+}
+
+.wed-admin-password {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.wed-admin-cover {
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 10px;
+  margin-bottom: 10px;
+}
+
+.wed-admin-failed { margin: 8px 0 10px 18px; list-style: disc; }
+.wed-admin-photo--selected { border-color: var(--color-accent, #d4a843); }
+.wed-admin-photo__thumb { cursor: grab; }
+/* Out of flow, so a portrait photo cannot stretch the 4:3 frame */
+.wed-admin-photo__thumb img { position: absolute; inset: 0; }
+
+.wed-admin-photo__select {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 8px;
+}
+
+.wed-admin-photo__name {
+  overflow: hidden;
+  color: #888;
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

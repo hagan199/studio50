@@ -7,8 +7,9 @@ import './Lightbox.css';
 /**
  * Full-screen photo viewer. `items` are { url, title, caption }.
  * Controlled: the parent owns `index` (null = closed).
+ * `renderActions(item)` can add buttons beside the close button.
  */
-export default function Lightbox({ items, index, onChange, onClose }) {
+export default function Lightbox({ items, index, onChange, onClose, renderActions }) {
   const open = index != null && items[index] != null;
   const count = items.length;
   const [loaded, setLoaded] = useState(false);
@@ -52,9 +53,12 @@ export default function Lightbox({ items, index, onChange, onClose }) {
         <span className="lightbox__counter" aria-live="polite">
           {String(index + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}
         </span>
-        <button type="button" className="lightbox__btn" onClick={onClose} aria-label="Close" data-autofocus>
-          <CloseIcon />
-        </button>
+        <div className="lightbox__actions">
+          {renderActions?.(item)}
+          <button type="button" className="lightbox__btn" onClick={onClose} aria-label="Close" data-autofocus>
+            <CloseIcon />
+          </button>
+        </div>
       </div>
 
       <figure className="lightbox__stage" onClick={(e) => e.target === e.currentTarget && onClose()}>
