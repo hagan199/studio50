@@ -50,6 +50,7 @@ export default function ServicesEditor() {
   }, []);
 
   useEffect(() => {
+    if (!data) return;
     if (initialLoad.current) { initialLoad.current = false; return; }
     setDirty(true);
   }, [data]);

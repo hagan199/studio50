@@ -3,7 +3,6 @@
    only wedding-specific pieces live here. */
 
 .wed-page #main { background: #fff; }
-.wed-prewrap { white-space: pre-line; }
 
 /* ── Hero ── */
 .wed-hero { background: linear-gradient(135deg, #0d0d0d 0%, #1e1e1e 60%, #2a1515 100%); }
@@ -91,6 +90,33 @@
   background: rgba(0, 0, 0, 0.55);
   color: #ffb4b4;
   font-size: 0.92rem;
+}
+
+/* On a white section instead of the hero */
+.wed-gate--light { margin: 28px auto 0; text-align: left; }
+.wed-gate--light .wed-gate__label { color: #171717; }
+
+.wed-gate--light .wed-gate__field input {
+  border-color: #d9d6cf;
+  background: #fff;
+  color: #171717;
+}
+
+.wed-gate--light .wed-gate__field input::placeholder { color: #767676; }
+.wed-gate--light .wed-gate__field input:focus { border-color: #171717; }
+.wed-gate--light .wed-gate__field input[aria-invalid='true'] { border-color: #c81e1e; }
+.wed-gate--light .wed-gate__show { color: #555; }
+.wed-gate--light .wed-gate__error { background: #fdecec; color: #a31515; }
+
+.wed-guest { margin-top: 40px; text-align: center; }
+
+.wed-guest summary {
+  padding: 8px;
+  color: #171717;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 /* ── How it works ── */
@@ -231,13 +257,128 @@
 
 .wed-story__inner .grad-header { margin-bottom: 32px; }
 
-.wed-story__inner > p {
+.wed-story__inner .formatted-text {
   color: #444;
   font-size: 1.1rem;
   line-height: 1.8;
 }
 
-.wed-story__inner > p + p { margin-top: 1.2em; }
+/* ── Schedule ── */
+.wed-schedule { background: #fff; }
+.wed-story + .wed-schedule { padding-top: 0; }
+
+.wed-day {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.wed-day + .wed-day { margin-top: 56px; }
+
+.wed-day__date {
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--color-black, #171717);
+  color: var(--color-black, #171717);
+  font-size: 1.35rem;
+  letter-spacing: -0.3px;
+}
+
+.wed-day__events { margin: 0; padding: 0; list-style: none; }
+
+.wed-event {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 12px 32px;
+  padding: 28px 0;
+  border-bottom: 1px solid #ebe9e4;
+}
+
+.wed-event__time {
+  color: var(--color-primary-red, #fb3131);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.7;
+}
+
+.wed-event__title {
+  color: var(--color-black, #171717);
+  font-size: 1.35rem;
+  letter-spacing: -0.4px;
+  line-height: 1.25;
+}
+
+.wed-event__title + * { margin-top: 8px; }
+.wed-event__place { color: #444; line-height: 1.6; }
+.wed-event__place > * { display: block; }
+
+.wed-event__text,
+.wed-event__dress {
+  margin-top: 10px;
+  color: #666;
+  font-size: 0.98rem;
+  line-height: 1.7;
+}
+
+.wed-event__dress strong { color: #444; }
+
+/* ── Films ── */
+.wed-videos { background: #0d0d0d; }
+.wed-videos .grad-header__title { color: #fff; }
+
+.wed-videos__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 28px;
+}
+
+.wed-videos__grid--single { max-width: 1000px; margin: 0 auto; }
+.wed-video { margin: 0; min-width: 0; }
+
+.wed-video__frame {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-card, 16px);
+  overflow: hidden;
+  background: #1e1e1e;
+}
+
+.wed-video__frame > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: contain;
+}
+
+.wed-video__external {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 700;
+}
+
+.wed-video__caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 4px 0;
+  color: #fff;
+  font-weight: 600;
+}
+
+.wed-video__caption button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  color: rgba(255, 255, 255, 0.8);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.wed-video__caption button:hover { color: #fff; }
 
 .wed-details { background: #f6f5f2; }
 
@@ -360,6 +501,7 @@
 @media screen and (max-width: 767px) {
   .wed-hero .hero__inner { padding-top: 130px; padding-bottom: 72px; }
   .wed-gate__row { flex-direction: column; }
+  .wed-event { grid-template-columns: minmax(0, 1fr); padding: 24px 0; }
   .wed-step, .wed-detail { padding: 26px 22px; }
   .wed-photo__download { top: 6px; right: 6px; }
   .wed-download-all { flex-direction: column; }

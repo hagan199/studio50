@@ -1,4 +1,5 @@
 import { LongArrowIcon } from '../graduation/icons';
+import FormattedText from '../ui/FormattedText';
 // Same visual language as the homepage hero: overlay, type scale, buttons.
 import '../sections/HeroSection.css';
 
@@ -29,7 +30,7 @@ export default function WeddingHero({ hero, compact = false, children }) {
           {hero.label && <span className="hero-label">{hero.label}</span>}
           <h1 className="hero-heading">{hero.headline}</h1>
           <div className="hero-divider" />
-          {hero.subheadline && <p className="section-paragraph wed-prewrap">{hero.subheadline}</p>}
+          <FormattedText text={hero.subheadline} className="section-paragraph" />
           {children || (
             <div className="hero-buttons">
               {hero.ctaText && (

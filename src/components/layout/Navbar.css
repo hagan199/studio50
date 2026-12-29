@@ -119,6 +119,75 @@
   color: var(--navbar-active-color, #fb3131);
 }
 
+/* Weddings dropdown (NavDropdown.jsx) */
+.nav-dropdown { position: relative; }
+
+.nav-dropdown__toggle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+.nav-dropdown__arrow { flex-shrink: 0; transition: transform 0.25s ease; }
+.nav-dropdown.is-open .nav-dropdown__arrow { transform: rotate(180deg); }
+
+/* The panel's top padding bridges the gap to the link, so the pointer can
+   travel into the list without the dropdown closing. */
+.nav-dropdown__panel {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  min-width: 230px;
+  max-width: 320px;
+  padding-top: 12px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -6px);
+  transition: opacity 0.2s ease, transform 0.25s ease, visibility 0.2s ease;
+}
+
+.nav-dropdown.is-open .nav-dropdown__panel {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+.nav-dropdown__list {
+  max-height: min(60vh, 420px);
+  margin: 0;
+  padding: 8px;
+  overflow-y: auto;
+  list-style: none;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.16);
+}
+
+.nav-dropdown__link {
+  display: block;
+  padding: 11px 14px;
+  border-radius: 8px;
+  color: #171717;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.nav-dropdown__link:hover,
+.nav-dropdown__link:focus-visible,
+.nav-dropdown__link[aria-current='page'] {
+  background: rgba(251, 49, 49, 0.07);
+  color: var(--navbar-active-color, #fb3131);
+}
+
 /* Desktop CTA button — separate from nav-menu */
 .nav-cta {
   color: var(--navbar-cta-text, #ffffff);
@@ -270,14 +339,51 @@
     width: min(85vw, 380px);
     background: var(--navbar-bg, #ffffff);
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-start;
     align-items: center;
     gap: 4px;
     transform: translateX(100%);
     transition: transform 0.45s cubic-bezier(0.25, 0.46, 0.45, 0.94);
     z-index: 99;
     box-shadow: -16px 0 50px rgba(0, 0, 0, 0.12);
+    padding: 24px 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
+
+  /* Centred with auto margins, not justify-content, so a menu taller than the
+     screen can still be scrolled to its first link. */
+  .nav-menu > :first-child { margin-top: auto; }
+  .nav-menu > :last-child { margin-bottom: auto; }
+
+  .nav-dropdown { width: 80%; }
+
+  .nav-dropdown .nav-dropdown__toggle {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .nav-dropdown__panel {
+    position: static;
+    display: none;
+    min-width: 0;
+    max-width: none;
+    padding: 4px 0;
+    transform: none;
+  }
+
+  .nav-dropdown.is-open .nav-dropdown__panel {
+    display: block;
+    transform: none;
+  }
+
+  .nav-dropdown__list {
+    max-height: none;
+    background: rgba(0, 0, 0, 0.04);
+    box-shadow: none;
+  }
+
+  .nav-dropdown__link { text-align: center; }
 
   .nav-menu.open {
     transform: translateX(0);

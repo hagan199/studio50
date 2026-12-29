@@ -15,6 +15,20 @@ const isInside = (child, parent) => {
   return !rel.startsWith("..") && !path.isAbsolute(rel);
 };
 
+// Fields added after the first galleries were saved. Older weddings keep
+// everything behind the password until the studio chooses otherwise.
+const ADDED_FIELDS = {
+  visibility: "private",
+  venue: "",
+  address: "",
+  mapUrl: "",
+  dressCode: "",
+  directions: "",
+  headings: {},
+  events: [],
+  videos: [],
+};
+
 const galleries = new Map(); // id -> record (write-through cache of gallery.json)
 const queues = new Map(); // id -> tail of that gallery's write queue
 
@@ -47,7 +61,7 @@ export async function initWeddingStore() {
     if (!entry.isDirectory() || !isId(entry.name)) continue;
     try {
       const record = JSON.parse(await fs.readFile(path.join(root, entry.name, "gallery.json"), "utf-8"));
-      galleries.set(entry.name, record);
+      galleries.set(entry.name, { ...structuredClone(ADDED_FIELDS), ...record });
     } catch (err) {
       console.warn(`[weddings] Could not read gallery ${entry.name}:`, err.message);
     }
@@ -76,9 +90,10 @@ function enqueue(id, job) {
 }
 
 export async function createGallery(record) {
-  await fs.mkdir(galleryDir(record.id), { recursive: true });
-  await write(record);
-  return record;
+  const full = { ...structuredClone(ADDED_FIELDS), ...record };
+  await fs.mkdir(galleryDir(full.id), { recursive: true });
+  await write(full);
+  return full;
 }
 
 /**

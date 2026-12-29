@@ -43,6 +43,7 @@ export default function MenuEditor() {
 
   // Dirty tracking — skip the very first render / initial data load
   useEffect(() => {
+    if (!data) return;
     if (initialLoad.current) { initialLoad.current = false; return; }
     setDirty(true);
   }, [data]);
@@ -105,6 +106,8 @@ export default function MenuEditor() {
       })),
     };
     await api.put('/api/menu', normalized);
+    // Showing the saved copy is not an edit, so don't flag it as one.
+    initialLoad.current = true;
     setData(normalized);
     setDirty(false);
   });
@@ -133,6 +136,7 @@ export default function MenuEditor() {
         <h3 className="admin-card__title">Navigation Links</h3>
         <p style={{ color: '#666', fontSize: '0.85rem', marginBottom: '16px' }}>
           Set the label and pick which section each link scrolls to, or which page it opens.
+          The Weddings link opens a dropdown of couples; choose which ones under Weddings.
         </p>
 
         {items.length === 0 ? (

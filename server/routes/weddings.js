@@ -29,11 +29,12 @@ import {
   tmpDir,
   updateGallery,
 } from "../utils/weddingStore.js";
-import { buildZip, crc32File, downloadName, sniffImage, zipParts } from "../utils/weddingFiles.js";
+import { buildZip, crc32File, downloadName, sniffImage, sniffVideo, zipParts } from "../utils/weddingFiles.js";
 
 const pagePath = getDataPath("weddings.json");
 
 const MAX_PHOTO_MB = Number(process.env.MAX_WEDDING_PHOTO_MB) || 60;
+const MAX_VIDEO_MB = Number(process.env.MAX_VIDEO_MB) || 200;
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX_BYTES = 72; // bcrypt ignores anything beyond this
 const BCRYPT_ROUNDS = 12;
@@ -88,6 +89,17 @@ function weddingDate(v) {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(v) ? v : "";
 }
 
+const clock = (v) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v || "") ? v : "");
+
+// Who can see what. The password always unlocks everything; downloads of the
+// originals need it in every mode.
+//   private: only the names, date, cover and welcome message are open
+//   details: the schedule, venue and story are open, photos and videos are not
+//   public:  photos and videos can be viewed as well
+const VISIBILITY = ["private", "details", "public"];
+const visibility = (v) => (VISIBILITY.includes(v) ? v : "private");
+const HEADING_KEYS = ["story", "schedule", "details", "videos", "photos"];
+
 const slugPart = (value) =>
   String(value ?? "")
     .normalize("NFKD")
@@ -126,6 +138,7 @@ const teaser = (g, audience = "public") => ({
   partnerTwo: g.partnerTwo,
   date: g.date,
   intro: g.intro,
+  visibility: g.visibility,
   coverUrl: g.cover ? mediaUrl(g, "cover", "cover", audience) : "",
 });
 
@@ -140,19 +153,50 @@ const photoView = (g, p, audience) => ({
   previewUrl: mediaUrl(g, p.id, "preview", audience),
 });
 
-const openView = (g, audience) => ({
-  ...teaser(g, audience),
+/** Uploaded videos get a signed link; YouTube/Vimeo entries keep their own. */
+const videoView = (g, v, audience) => ({
+  id: v.id,
+  title: v.title,
+  uploaded: Boolean(v.ext),
+  size: v.size || 0,
+  url: v.ext ? mediaUrl(g, v.id, "video", audience) : v.url,
+});
+
+/** The event information the studio types in, without any media. */
+const infoView = (g) => ({
   location: g.location,
+  venue: g.venue,
+  address: g.address,
+  mapUrl: g.mapUrl,
+  dressCode: g.dressCode,
+  directions: g.directions,
   hashtag: g.hashtag,
   story: g.story,
+  headings: g.headings,
+  events: g.events,
   details: g.details,
-  collections: g.collections,
-  photos: g.photos.map((p) => photoView(g, p, audience)),
-  downloadParts: zipParts(g.photos).map((photos) => ({
-    count: photos.length,
-    bytes: photos.reduce((sum, p) => sum + p.size, 0),
-  })),
 });
+
+/** `audience` "public" is a visitor without the password. */
+const openView = (g, audience) => {
+  const unlocked = audience !== "public";
+  const showMedia = unlocked || g.visibility === "public";
+  return {
+    ...teaser(g, audience),
+    ...infoView(g),
+    unlocked,
+    mediaLocked: !showMedia && g.photos.length + g.videos.length > 0,
+    collections: showMedia ? g.collections : [],
+    photos: showMedia ? g.photos.map((p) => photoView(g, p, audience)) : [],
+    videos: showMedia ? g.videos.map((v) => videoView(g, v, audience)) : [],
+    downloadParts: unlocked
+      ? zipParts(g.photos).map((photos) => ({
+          count: photos.length,
+          bytes: photos.reduce((sum, p) => sum + p.size, 0),
+        }))
+      : [],
+  };
+};
 
 const adminSummary = (g) => ({
   id: g.id,
@@ -163,20 +207,20 @@ const adminSummary = (g) => ({
   published: g.published,
   accessEnabled: g.accessEnabled,
   listed: g.listed,
+  visibility: g.visibility,
   hasPassword: Boolean(g.passwordHash),
   photoCount: g.photos.length,
-  bytes: g.photos.reduce((sum, p) => sum + p.size, 0),
+  videoCount: g.videos.length,
+  bytes: [...g.photos, ...g.videos].reduce((sum, item) => sum + (item.size || 0), 0),
   coverUrl: g.cover ? mediaUrl(g, "cover", "cover", "admin") : "",
 });
 
 const adminView = (g) => ({
   ...adminSummary(g),
-  location: g.location,
-  hashtag: g.hashtag,
+  ...infoView(g),
   intro: g.intro,
-  story: g.story,
-  details: g.details,
   collections: g.collections,
+  videos: g.videos.map((v) => ({ ...videoView(g, v, "admin"), name: v.name || "" })),
   passwordChangedAt: g.passwordChangedAt,
   photos: g.photos.map((p) => ({ ...photoView(g, p, "admin"), name: p.name })),
 });
@@ -185,13 +229,16 @@ const adminView = (g) => ({
 
 const readPage = async () => JSON.parse(await fs.readFile(pagePath, "utf-8"));
 
+const listedWeddings = () => allGalleries().filter((g) => g.listed && isOpenToGuests(g)).sort(byDateDesc);
+
 router.get("/", handle(async (req, res) => {
   const page = await readPage();
-  const weddings = allGalleries()
-    .filter((g) => g.listed && isOpenToGuests(g))
-    .sort(byDateDesc)
-    .map((g) => ({ slug: g.slug, ...teaser(g) }));
-  res.json({ page, weddings });
+  res.json({ page, weddings: listedWeddings().map((g) => ({ slug: g.slug, ...teaser(g) })) });
+}));
+
+// The couples in the site menu's Weddings dropdown.
+router.get("/menu", handle(async (req, res) => {
+  res.json({ weddings: listedWeddings().map(({ slug, partnerOne, partnerTwo }) => ({ slug, partnerOne, partnerTwo })) });
 }));
 
 // ── Guest access ─────────────────────────────────────────────
@@ -216,6 +263,7 @@ router.get("/g/:slug", handle(async (req, res) => {
   }
   const gallery = guestGallery(req);
   if (hasSession(req, gallery)) return sendOpenGallery(res, gallery, "guest");
+  if (gallery.visibility !== "private") return sendOpenGallery(res, gallery, "public");
   res.json({ status: "locked", wedding: teaser(gallery) });
 }));
 
@@ -257,7 +305,8 @@ router.post("/g/:slug/lock", handle(async (req, res) => {
   res.json({ success: true });
 }));
 
-// Hands out a short-lived link for one original ({ photoId }) or one ZIP part ({ part }).
+// Hands out a short-lived link for one original ({ photoId } or { videoId }) or
+// one ZIP part ({ part }).
 router.post("/g/:slug/download", handle(async (req, res) => {
   const preview = req.query.preview === "1" && isAdminRequest(req);
   const gallery = preview ? findBySlug(req.params.slug) : guestGallery(req);
@@ -265,14 +314,17 @@ router.post("/g/:slug/download", handle(async (req, res) => {
   if (!preview && !hasSession(req, gallery)) throw new HttpError(403, "Please enter the gallery password again");
 
   const audience = preview ? "admin" : "guest";
-  const { photoId, part } = req.body || {};
+  const { photoId, videoId, part } = req.body || {};
+  if (gallery.videos.some((v) => v.id === videoId && v.ext)) {
+    return res.json({ url: mediaUrl(gallery, videoId, "original", audience, { download: true }) });
+  }
   if (gallery.photos.some((p) => p.id === photoId)) {
     return res.json({ url: mediaUrl(gallery, photoId, "original", audience, { download: true }) });
   }
   if (Number.isInteger(part) && zipParts(gallery.photos)[part]) {
     return res.json({ url: mediaUrl(gallery, `part-${part}`, "zip", audience, { download: true }) });
   }
-  throw new HttpError(404, "Photo not found");
+  throw new HttpError(404, "File not found");
 }));
 
 // ── Media (signed links only) ────────────────────────────────
@@ -280,6 +332,13 @@ router.post("/g/:slug/download", handle(async (req, res) => {
 const coupleSlug = (g) => [slugPart(g.partnerOne), slugPart(g.partnerTwo)].filter(Boolean).join("-") || "wedding";
 
 const photoFile = (p, variant) => (variant === "original" ? `${p.id}-original${p.ext}` : `${p.id}-${variant}.jpg`);
+
+const videoFile = (v) => `${v.id}-video${v.ext}`;
+
+/** What a link without the password may open. */
+const isPublicMedia = (g, variant) =>
+  isOpenToGuests(g) &&
+  (variant === "cover" || (g.visibility === "public" && ["thumb", "preview", "video"].includes(variant)));
 
 async function sendZip(res, gallery, part) {
   const photos = zipParts(gallery.photos)[part];
@@ -309,7 +368,7 @@ router.get("/media/:galleryId/:item/:variant", handle(async (req, res) => {
   if (!gallery) throw new HttpError(403, "This link has expired");
 
   // Checked on every request, so revoking access also stops links already sent out.
-  if (link.audience === "public" && !(isOpenToGuests(gallery) && variant === "cover")) {
+  if (link.audience === "public" && !isPublicMedia(gallery, variant)) {
     throw new HttpError(403, "This link has expired");
   }
   if (link.audience === "guest" && !(isOpenToGuests(gallery) && link.version === gallery.accessVersion)) {
@@ -334,6 +393,12 @@ router.get("/media/:galleryId/:item/:variant", handle(async (req, res) => {
     if (!gallery.cover) throw new HttpError(404, "Not found");
     file = gallery.cover;
     res.type("image/jpeg");
+  } else if (gallery.videos.some((v) => v.id === item)) {
+    const video = gallery.videos.find((v) => v.id === item);
+    if (!video.ext || !["video", "original"].includes(variant)) throw new HttpError(404, "Not found");
+    file = videoFile(video);
+    if (variant === "original") res.attachment(video.name).set("Cache-Control", "no-store");
+    res.type(video.mime);
   } else {
     const photo = gallery.photos.find((p) => p.id === item);
     if (!photo || !["thumb", "preview", "original"].includes(variant)) throw new HttpError(404, "Not found");
@@ -423,6 +488,7 @@ admin.post("/galleries", handle(async (req, res) => {
     hashtag: "",
     intro: "",
     story: "",
+    visibility: visibility(req.body.visibility),
     details: [],
     collections: [],
     photos: [],
@@ -457,6 +523,25 @@ admin.patch("/galleries/:id", handle(async (req, res) => {
     intro: str(body.intro, 600),
     story: str(body.story, 8000),
     listed: bool(body.listed, false),
+    visibility: visibility(body.visibility),
+    venue: line(body.venue, 200),
+    address: line(body.address, 300),
+    mapUrl: safeUrl(body.mapUrl),
+    dressCode: str(body.dressCode, 1000),
+    directions: str(body.directions, 3000),
+    headings: Object.fromEntries(HEADING_KEYS.map((key) => [key, line(body.headings?.[key], 120)])),
+    events: list(body.events, 60).map((e) => ({
+      id: itemId(e.id),
+      title: line(e.title, 120),
+      date: weddingDate(e.date),
+      startTime: clock(e.startTime),
+      endTime: clock(e.endTime),
+      venue: line(e.venue, 200),
+      address: line(e.address, 300),
+      mapUrl: safeUrl(e.mapUrl),
+      dressCode: line(e.dressCode, 200),
+      description: str(e.description, 3000),
+    })),
     details: list(body.details, 20).map((d) => ({
       id: itemId(d.id),
       title: line(d.title, 120),
@@ -486,6 +571,23 @@ admin.patch("/galleries/:id", handle(async (req, res) => {
       ...p,
       collectionId: albumIds.has(p.collectionId) ? p.collectionId : "",
     }));
+
+    // Same for videos: uploads can only be removed by deleting them, while
+    // YouTube/Vimeo entries live entirely in this list.
+    const uploads = new Map(g.videos.filter((v) => v.ext).map((v) => [v.id, v]));
+    const videos = [];
+    for (const item of list(body.videos, 100)) {
+      const title = line(item.title, 200);
+      const uploaded = uploads.get(item.id);
+      const url = safeUrl(item.url);
+      if (uploaded) {
+        uploads.delete(item.id);
+        videos.push({ ...uploaded, title });
+      } else if (!item.uploaded && /^https?:/i.test(url)) {
+        videos.push({ id: itemId(item.id), title, url });
+      }
+    }
+    g.videos = [...videos, ...uploads.values()];
   }));
 }));
 
@@ -520,32 +622,32 @@ admin.post("/galleries/:id/access", handle(async (req, res) => {
 
 // ── Admin: photos ────────────────────────────────────────────
 
-const upload = multer({
-  storage: multer.diskStorage({
-    destination: (req, file, cb) => cb(null, tmpDir),
-    filename: (req, file, cb) => cb(null, newId()),
-  }),
-  limits: { fileSize: MAX_PHOTO_MB * 1024 * 1024, files: 3 },
+const uploadStorage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, tmpDir),
+  filename: (req, file, cb) => cb(null, newId()),
 });
 
 /** Parse the upload, run `fn(files)`, and always clear up temp files. */
-const withUpload = (fieldNames, fn) => handle(async (req, res) => {
-  if (!getGallery(req.params.id)) throw new HttpError(404, "Gallery not found");
-  await new Promise((resolve, reject) => {
-    upload.fields(fieldNames.map((name) => ({ name, maxCount: 1 })))(req, res, (err) => {
-      if (!err) return resolve();
-      if (err.code === "LIMIT_FILE_SIZE") return reject(new HttpError(413, `File too large. Max size is ${MAX_PHOTO_MB}MB.`));
-      reject(err instanceof multer.MulterError ? new HttpError(400, err.message) : err);
+const withUpload = (fieldNames, fn, maxMb = MAX_PHOTO_MB) => {
+  const upload = multer({ storage: uploadStorage, limits: { fileSize: maxMb * 1024 * 1024, files: 3 } });
+  return handle(async (req, res) => {
+    if (!getGallery(req.params.id)) throw new HttpError(404, "Gallery not found");
+    await new Promise((resolve, reject) => {
+      upload.fields(fieldNames.map((name) => ({ name, maxCount: 1 })))(req, res, (err) => {
+        if (!err) return resolve();
+        if (err.code === "LIMIT_FILE_SIZE") return reject(new HttpError(413, `File too large. Max size is ${maxMb}MB.`));
+        reject(err instanceof multer.MulterError ? new HttpError(400, err.message) : err);
+      });
     });
+    const files = Object.fromEntries(fieldNames.map((name) => [name, req.files?.[name]?.[0]]));
+    try {
+      if (Object.values(files).some((f) => !f)) throw new HttpError(400, "The upload was incomplete");
+      await fn(req, res, files);
+    } finally {
+      await Promise.all(Object.values(files).filter(Boolean).map((f) => fs.rm(f.path, { force: true })));
+    }
   });
-  const files = Object.fromEntries(fieldNames.map((name) => [name, req.files?.[name]?.[0]]));
-  try {
-    if (Object.values(files).some((f) => !f)) throw new HttpError(400, "The upload was incomplete");
-    await fn(req, res, files);
-  } finally {
-    await Promise.all(Object.values(files).filter(Boolean).map((f) => fs.rm(f.path, { force: true })));
-  }
-});
+};
 
 async function requireJpeg(file) {
   if ((await sniffImage(file.path))?.ext !== ".jpg") throw new HttpError(400, "The preview image is not valid");
@@ -594,6 +696,38 @@ admin.post("/galleries/:id/photos/delete", handle(async (req, res) => {
   if (!saved) throw new HttpError(404, "Gallery not found");
   await Promise.all(removed.flatMap((p) => ["original", "preview", "thumb"].map((variant) =>
     fs.rm(path.join(galleryDir(saved.id), photoFile(p, variant)), { force: true }))));
+  res.json(adminView(saved));
+}));
+
+// ── Admin: videos ────────────────────────────────────────────
+
+admin.post("/galleries/:id/videos", withUpload(["video"], async (req, res, { video: file }) => {
+  const type = await sniffVideo(file.path);
+  if (!type) throw new HttpError(400, "Unsupported video type. Allowed: MP4, M4V, WEBM, MOV.");
+  const video = {
+    id: newId(),
+    ext: type.ext,
+    mime: type.mime,
+    name: downloadName(line(req.body.name, 300) || file.originalname, type.ext, "video"),
+    size: file.size,
+    title: "",
+  };
+  const saved = await updateGallery(req.params.id, async (g) => {
+    await fs.rename(file.path, path.join(galleryDir(g.id), videoFile(video)));
+    g.videos.push(video);
+  });
+  if (!saved) throw new HttpError(404, "Gallery not found");
+  res.status(201).json({ ...videoView(saved, video, "admin"), name: video.name });
+}, MAX_VIDEO_MB));
+
+admin.post("/galleries/:id/videos/delete", handle(async (req, res) => {
+  let removed;
+  const saved = await updateGallery(req.params.id, (g) => {
+    removed = g.videos.find((v) => v.id === req.body?.id);
+    g.videos = g.videos.filter((v) => v !== removed);
+  });
+  if (!saved) throw new HttpError(404, "Gallery not found");
+  if (removed?.ext) await fs.rm(path.join(galleryDir(saved.id), videoFile(removed)), { force: true });
   res.json(adminView(saved));
 }));
 

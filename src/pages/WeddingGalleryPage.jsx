@@ -15,7 +15,7 @@ const SITE_TITLE = 'studio50';
 const MIN_REFRESH_GAP_MS = 30 * 1000;
 
 const PROBLEMS = {
-  404: ['Gallery not found', 'Please check that you have the complete link the couple shared with you.'],
+  404: ['Wedding not found', 'Please check that you have the complete link.'],
   410: ['This gallery is closed', 'Access to these photographs has been turned off. Please ask the couple for help.'],
   error: ['Something went wrong', 'We couldn’t load this gallery. Please try again shortly.'],
 };
@@ -80,8 +80,9 @@ export default function WeddingGalleryPage() {
   const unlock = async (password) => {
     const res = await api.post(`${base}/unlock`, { password });
     lastLoad.current = Date.now();
+    // Unlocking further down an open page keeps the guest where they are.
+    if (state.status === 'locked') window.scrollTo({ top: 0, behavior: 'instant' });
     setState(res.data);
-    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const leave = async () => {
@@ -130,13 +131,14 @@ export default function WeddingGalleryPage() {
             onDownload={download}
             onImageError={onImageError}
             onLeave={leave}
+            onUnlock={unlock}
             downloadError={downloadError}
           />
         )}
         <ContactSection />
       </main>
       {preview && state.status === 'open' && (
-        <div className="wed-toast wed-toast--info" role="status">Admin preview — guests need the password, and the gallery must be published.</div>
+        <div className="wed-toast wed-toast--info" role="status">Admin preview — this shows everything. Visitors see what you chose under Visibility, once it is published.</div>
       )}
       <BackToTop />
     </div>

@@ -1,8 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 import PreviewPane from './PreviewPane';
+import HelpPanel from './tour/HelpPanel';
+import TourRunner from './tour/TourRunner';
+import { OVERVIEW, findGuide } from './tour/guides';
+import { dismissGreeting, openPanel, resetView, startGuide, useTour } from './tour/tourStore';
 import api from '../../utils/api';
 import './Admin.css';
+import './tour/Tour.css';
 
 const navItems = [
   {
@@ -68,6 +73,21 @@ export default function AdminLayout() {
   const [previewOpen, setPreviewOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const { run, panelOpen, met } = useTour();
+  const helpButton = useRef(null);
+  // While a walkthrough explains (or the help panel is open) the page behind it
+  // can't be used; steps where the admin does the task leave it available.
+  const pageLocked = panelOpen || Boolean(run && !findGuide(run.id).steps[run.index].act);
+
+  useEffect(() => resetView, []);
+
+  // Give the keyboard back to the help button when help closes.
+  const helping = Boolean(run || panelOpen);
+  const wasHelping = useRef(false);
+  useEffect(() => {
+    if (wasHelping.current && !helping) helpButton.current?.focus({ preventScroll: true });
+    wasHelping.current = helping;
+  }, [helping]);
 
   useEffect(() => {
     const token = localStorage.getItem('studio50_token');
@@ -88,7 +108,8 @@ export default function AdminLayout() {
   const currentTitle = pageTitles[location.pathname] || 'Dashboard';
 
   return (
-    <div className="admin-layout">
+    <>
+    <div className="admin-layout" inert={pageLocked}>
       {sidebarOpen && <div className="admin-overlay" onClick={() => setSidebarOpen(false)} />}
 
       <aside className={`admin-sidebar ${sidebarOpen ? 'admin-sidebar--open' : ''}`}>
@@ -121,7 +142,7 @@ export default function AdminLayout() {
         </nav>
 
         <div className="admin-sidebar__footer">
-          <a href="/" target="_blank" rel="noopener noreferrer" className="admin-sidebar__link">
+          <a href="/" target="_blank" rel="noopener noreferrer" className="admin-sidebar__link" data-tour="view-site">
             <span className="admin-sidebar__icon">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
             </span>
@@ -145,12 +166,31 @@ export default function AdminLayout() {
             <h2 className="admin-topbar__title">{currentTitle}</h2>
             <span className="admin-topbar__breadcrumb">Dashboard / {currentTitle}</span>
           </div>
-          <button className="admin-topbar__preview-btn" onClick={() => setPreviewOpen(true)}>
+          <div className="admin-topbar__help-wrap">
+            <button ref={helpButton} className="admin-topbar__preview-btn admin-topbar__help" data-tour="help" onClick={openPanel} aria-label="Show me around">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/>
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+              </svg>
+              <span>Show me around</span>
+            </button>
+            {!met && !helping && (
+              <div className="admin-greeting" role="status">
+                <p className="admin-greeting__title">New here?</p>
+                <p>Take a two-minute tour, or open this button whenever you need help with something.</p>
+                <div className="admin-greeting__actions">
+                  <button type="button" className="admin-btn admin-btn--sm admin-btn--primary" onClick={() => startGuide(OVERVIEW.id)}>Show me around</button>
+                  <button type="button" className="admin-btn admin-btn--sm" onClick={dismissGreeting}>Not now</button>
+                </div>
+              </div>
+            )}
+          </div>
+          <button className="admin-topbar__preview-btn" data-tour="preview" aria-label="Preview" onClick={() => setPreviewOpen(true)}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
               <circle cx="12" cy="12" r="3"/>
             </svg>
-            Preview
+            <span>Preview</span>
           </button>
         </header>
         <div className="admin-main__content">
@@ -164,5 +204,8 @@ export default function AdminLayout() {
         />
       )}
     </div>
+    {panelOpen && <HelpPanel pathname={location.pathname} />}
+    {run && <TourRunner run={run} onSidebar={setSidebarOpen} />}
+    </>
   );
 }

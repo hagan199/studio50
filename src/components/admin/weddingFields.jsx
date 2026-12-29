@@ -17,6 +17,20 @@ export const Area = ({ value, onChange, rows = 2, ...rest }) => (
   <textarea className="admin-field__textarea" rows={rows} value={value ?? ''} onChange={(e) => onChange(e.target.value)} {...rest} />
 );
 
+export const VISIBILITY_OPTIONS = [
+  ['public', 'Public — anyone can see the event details, photos and videos'],
+  ['details', 'Event details public — photos and videos need the password'],
+  ['private', 'Private — everything needs the password'],
+];
+
+export const VisibilityField = ({ value, onChange }) => (
+  <Field label="Who can see this wedding?" hint="Downloading the original files always needs the password.">
+    <select className="admin-field__input" value={value} onChange={(e) => onChange(e.target.value)}>
+      {VISIBILITY_OPTIONS.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
+    </select>
+  </Field>
+);
+
 export function GalleryStatus({ gallery }) {
   const [text, live] = !gallery.published
     ? ['Draft', false]

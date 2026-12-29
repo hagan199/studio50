@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import api, { pendingRequests } from '../../utils/api';
 import { isAnchorHref, isExternalHref, isHomeHref, isRouteHref, resolveSiteHref } from '../../utils/links';
+import { coupleNames, galleryPath } from '../../utils/weddings';
+import NavDropdown from './NavDropdown';
 import './Navbar.css';
 
 // Only used if /api/menu fails — never rendered while the real menu loads,
@@ -23,7 +25,8 @@ const DEFAULT_NAVIGATION = { ctaText: 'Get in Touch', ctaLink: '#contact' };
 // Every page renders its own Navbar, so it remounts on each route change.
 // Keep the last menu/brand here so a remount starts from what was already on
 // screen instead of blanking or flashing defaults; each mount still refetches.
-const navCache = { links: null, brand: null, navigation: null };
+const WEDDINGS_HREF = '/weddings';
+const navCache = { links: null, brand: null, navigation: null, weddings: null };
 
 // Landing correction (see keepAligned). Cross-page "/#section" arrivals hold
 // the target for HASH_ALIGN_MAX_MS while the page loads; on-page clicks for
@@ -169,6 +172,7 @@ export default function Navbar() {
   const [contentLoaded, setContentLoaded] = useState(navCache.brand !== null);
   const [navigation, setNavigation] = useState(navCache.navigation || DEFAULT_NAVIGATION);
   const [navLinks, setNavLinks] = useState(navCache.links || []);
+  const [weddings, setWeddings] = useState(navCache.weddings || []);
   const [activeHref, setActiveHref] = useState('#');
   const preferredHrefRef = useRef(null); // last link picked; wins ties for "active"
   const clickLockRef = useRef(null); // { href, until } while a click's scroll runs
@@ -221,6 +225,18 @@ export default function Navbar() {
       .catch(() => {
         if (!navCache.links) setNavLinks(fallbackNavLinks);
       });
+  }, []);
+
+  // Couples listed under the Weddings link. Without any (or if this fails) it
+  // stays an ordinary link to the Weddings page.
+  useEffect(() => {
+    api.get('/api/weddings/menu')
+      .then((res) => {
+        const next = Array.isArray(res.data?.weddings) ? res.data.weddings : [];
+        navCache.weddings = next;
+        setWeddings(next);
+      })
+      .catch(() => {});
   }, []);
 
   // Arriving on the homepage from another page with "/#section". Each section
@@ -354,6 +370,7 @@ export default function Navbar() {
   }, [isHome, location.pathname, navigate]);
 
   const isActive = (href) => {
+    if (href === WEDDINGS_HREF && location.pathname.startsWith(`${WEDDINGS_HREF}/`)) return true;
     if (isRouteHref(href)) return location.pathname === href;
     if (!isHome) return false;
     if (isHomeHref(href)) return activeHref === '#';
@@ -377,7 +394,19 @@ export default function Navbar() {
         </a>
         <div className={`nav-overlay${menuOpen ? ' visible' : ''}`} onClick={closeMenu} />
         <div className={`nav-menu${menuOpen ? ' open' : ''}`}>
-          {navLinks.map((link) => (
+          {navLinks.map((link) => (link.href === WEDDINGS_HREF && weddings.length > 0 ? (
+            <NavDropdown
+              key={link.label}
+              label={link.label}
+              active={isActive(link.href)}
+              currentPath={location.pathname}
+              items={[
+                { label: `All ${link.label}`, href: WEDDINGS_HREF },
+                ...weddings.map((w) => ({ label: coupleNames(w), href: galleryPath(w.slug) })),
+              ]}
+              onSelect={handleNavClick}
+            />
+          ) : (
             <a
               key={link.label}
               href={linkHref(link.href)}
@@ -387,7 +416,7 @@ export default function Navbar() {
             >
               {link.label}
             </a>
-          ))}
+          )))}
           <a href={linkHref(navigation.ctaLink)} className="nav-link cta-link mobile-only" onClick={(e) => handleNavClick(e, navigation.ctaLink)}>
             {navigation.ctaText}
           </a>

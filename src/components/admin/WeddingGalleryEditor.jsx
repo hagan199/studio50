@@ -3,9 +3,11 @@ import api from '../../utils/api';
 import useAdminSave from '../../hooks/useAdminSave';
 import AdminToast from './AdminToast';
 import AdminSaveBar from './AdminSaveBar';
+import WeddingEventEditor from './WeddingEventEditor';
 import WeddingPhotoManager from './WeddingPhotoManager';
+import WeddingVideoManager from './WeddingVideoManager';
 import { Section, LoadingSkeleton } from './AdminSection';
-import { Area, Field, GalleryStatus, Input, suggestPassword } from './weddingFields';
+import { Area, Field, GalleryStatus, Input, VisibilityField, suggestPassword } from './weddingFields';
 import { newId } from '../../utils/media';
 import { uploadErrorMessage } from '../../utils/imageUpload';
 import { WEDDING_ACCEPT, uploadWeddingCover } from '../../utils/weddingUpload';
@@ -21,6 +23,15 @@ const toDraft = (g) => ({
   intro: g.intro,
   story: g.story,
   listed: g.listed,
+  visibility: g.visibility,
+  venue: g.venue,
+  address: g.address,
+  mapUrl: g.mapUrl,
+  dressCode: g.dressCode,
+  directions: g.directions,
+  headings: g.headings,
+  events: g.events,
+  videos: g.videos,
   details: g.details,
   collections: g.collections,
   photos: g.photos,
@@ -51,7 +62,7 @@ function AccessPanel({ gallery, password, busy, onAccess, onPassword }) {
 
   return (
     <Section title="Sharing & Access" defaultOpen>
-      <Field label="Private gallery link">
+      <Field label="Page link">
         <div className="wed-admin-row">
           <input className="admin-field__input" value={link} readOnly onFocus={(e) => e.target.select()} />
           <CopyButton text={link}>Copy link</CopyButton>
@@ -84,7 +95,7 @@ function AccessPanel({ gallery, password, busy, onAccess, onPassword }) {
         {gallery.published ? (
           <button type="button" className="admin-btn admin-btn--secondary" disabled={busy} onClick={() => onAccess('unpublish')}>Unpublish</button>
         ) : (
-          <button type="button" className="admin-btn admin-btn--primary" disabled={busy} onClick={() => onAccess('publish')}>Publish gallery</button>
+          <button type="button" className="admin-btn admin-btn--primary" disabled={busy} onClick={() => onAccess('publish')}>Publish wedding</button>
         )}
         {gallery.accessEnabled ? (
           <button type="button" className="admin-btn admin-btn--danger" disabled={busy}
@@ -104,7 +115,7 @@ function AccessPanel({ gallery, password, busy, onAccess, onPassword }) {
         </button>
       </div>
       <p className="grad-admin-note">
-        {!gallery.published && 'Draft: only you can see this gallery. '}
+        {!gallery.published && 'Draft: only you can see this wedding. '}
         {!gallery.accessEnabled && 'Access is revoked: guests see a “gallery is closed” message. '}
         These buttons take effect immediately.
       </p>
@@ -190,6 +201,7 @@ export default function WeddingGalleryEditor({ id, initialPassword = '', onBack 
       const sent = draft;
       const res = await api.patch(base, {
         ...sent,
+        videos: sent.videos.map(({ id: videoId, title, url, uploaded }) => ({ id: videoId, title, uploaded, url: uploaded ? '' : url })),
         photos: sent.photos.map(({ id: photoId, caption, collectionId }) => ({ id: photoId, caption, collectionId })),
       });
       setGallery(res.data);
@@ -246,8 +258,14 @@ export default function WeddingGalleryEditor({ id, initialPassword = '', onBack 
     }
   };
 
+  const deleteVideo = async (videoId) => {
+    if (await act('videos/delete', { id: videoId })) {
+      setDraft((prev) => ({ ...prev, videos: prev.videos.filter((v) => v.id !== videoId) }));
+    }
+  };
+
   const leave = () => {
-    if (uploading && !window.confirm('Photographs are still uploading. Leave and stop the upload?')) return;
+    if (uploading && !window.confirm('Files are still uploading. Leave and stop the upload?')) return;
     if (!uploading && dirty && !window.confirm('Leave without saving your changes?')) return;
     onBack();
   };
@@ -263,12 +281,21 @@ export default function WeddingGalleryEditor({ id, initialPassword = '', onBack 
       </div>
       <div className="admin-editor__header">
         <h2>{coupleNames(draft)}<GalleryStatus gallery={gallery} /></h2>
-        <a href={`${galleryPath(gallery.slug)}?preview=1`} target="_blank" rel="noopener noreferrer" className="admin-btn admin-btn--secondary">Preview gallery ↗</a>
+        <a href={`${galleryPath(gallery.slug)}?preview=1`} target="_blank" rel="noopener noreferrer" className="admin-btn admin-btn--secondary">Preview page ↗</a>
       </div>
       {dirty && <p className="grad-admin-note">The preview shows saved content — save first to see your latest changes.</p>}
       {error && <div className="admin-alert admin-alert--error">{error}</div>}
 
       <AccessPanel gallery={gallery} password={password} busy={busy} onAccess={(action) => act('access', { action })} onPassword={changePassword} />
+
+      <Section title="Visibility" defaultOpen>
+        <VisibilityField value={draft.visibility} onChange={(v) => set({ visibility: v })} />
+        <label className="admin-checkbox">
+          <input type="checkbox" checked={draft.listed} onChange={(e) => set({ listed: e.target.checked })} />
+          Show in the Weddings menu and on the Weddings page
+        </label>
+        <p className="grad-admin-note">Ask the couple first: this shows their names, date, cover and welcome message to everyone. The wedding must also be published.</p>
+      </Section>
 
       <Section title="Wedding Details" defaultOpen>
         <div className="admin-grid-2">
@@ -282,24 +309,22 @@ export default function WeddingGalleryEditor({ id, initialPassword = '', onBack 
           <Area value={draft.intro} onChange={(v) => set({ intro: v })} placeholder="Thank you for celebrating with us." />
         </Field>
         <Field label="Hashtag (optional)"><Input value={draft.hashtag} onChange={(v) => set({ hashtag: v })} placeholder="#AbenaAndSamuel2026" /></Field>
-        <Field label="Their story / description" hint="Only visible after the password. Leave a blank line between paragraphs.">
+        <Field label="Their story / description" hint="Leave a blank line between paragraphs. Start lines with “- ” for a bullet list.">
           <Area rows={6} value={draft.story} onChange={(v) => set({ story: v })} />
         </Field>
-        <label className="admin-checkbox">
-          <input type="checkbox" checked={draft.listed} onChange={(e) => set({ listed: e.target.checked })} />
-          List on the Weddings page — shows the names, date, cover and welcome message publicly (ask the couple first)
-        </label>
       </Section>
 
-      <Section title="Event Details" count={draft.details.length}>
-        <p className="grad-admin-note">Optional cards such as the ceremony, reception, programme or directions. Only visible after the password.</p>
+      <WeddingEventEditor draft={draft} onChange={set} />
+
+      <Section title="More Details" count={draft.details.length}>
+        <p className="grad-admin-note">Optional cards for anything else, e.g. accommodation, gifts, contacts or livestream.</p>
         {draft.details.map((d, i) => (
           <div key={d.id} className="admin-item-card">
             <div className="admin-item-card__header">
               <span className="admin-item-card__title">{d.title || `Card ${i + 1}`}</span>
               <button type="button" className="admin-btn admin-btn--sm admin-btn--danger" onClick={() => removeItem('details', i)}>Remove</button>
             </div>
-            <Field label="Title"><Input value={d.title} onChange={(v) => patchItem('details', i, { title: v })} placeholder="e.g. White Wedding" /></Field>
+            <Field label="Title"><Input value={d.title} onChange={(v) => patchItem('details', i, { title: v })} placeholder="e.g. Where to Stay" /></Field>
             <Field label="Text"><Area value={d.text} onChange={(v) => patchItem('details', i, { text: v })} /></Field>
             <div className="admin-grid-2">
               <Field label="Link text"><Input value={d.linkLabel} onChange={(v) => patchItem('details', i, { linkLabel: v })} placeholder="e.g. Directions" /></Field>
@@ -319,6 +344,18 @@ export default function WeddingGalleryEditor({ id, initialPassword = '', onBack 
           </div>
         ))}
         <button type="button" className="admin-btn admin-btn--secondary admin-btn--sm" onClick={() => set({ collections: [...draft.collections, { id: newId('album'), name: '' }] })}>+ Add album</button>
+      </Section>
+
+      <Section title="Videos" count={draft.videos.length} defaultOpen>
+        <WeddingVideoManager
+          galleryId={id}
+          videos={draft.videos}
+          onChange={(update) => { setDraft((prev) => ({ ...prev, videos: update(prev.videos) })); setDirty(true); }}
+          onUploaded={(video) => setDraft((prev) => ({ ...prev, videos: [...prev.videos, video] }))}
+          onDelete={deleteVideo}
+          onUploadingChange={setUploading}
+          busy={busy}
+        />
       </Section>
 
       <Section title="Photographs" count={draft.photos.length} defaultOpen>

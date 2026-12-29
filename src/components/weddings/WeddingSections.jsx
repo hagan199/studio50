@@ -28,7 +28,7 @@ export function WeddingExperience({ block }) {
   );
 }
 
-/** Weddings whose couple agreed to be listed. Each still asks for its password. */
+/** Weddings whose couple agreed to be listed. Private ones still ask for their password. */
 export function WeddingShowcase({ block, weddings }) {
   const ref = useScrollAnimation([block, weddings]);
   if (block.visible === false || !weddings.length) return null;
@@ -41,13 +41,13 @@ export function WeddingShowcase({ block, weddings }) {
             <Link key={w.slug} to={galleryPath(w.slug)} className="wed-card" data-animate="fade-up">
               <span className="wed-card__media">
                 {w.coverUrl && <img src={w.coverUrl} alt="" loading="lazy" decoding="async" />}
-                <span className="wed-card__lock"><LockIcon width={14} height={14} /> Private</span>
+                {w.visibility !== 'public' && <span className="wed-card__lock"><LockIcon width={14} height={14} /> {w.visibility === 'private' ? 'Private' : 'Private photos'}</span>}
               </span>
               <span className="wed-card__body">
                 {w.date && <span className="wed-card__date">{formatWeddingDate(w.date)}</span>}
                 <span className="wed-card__names">{coupleNames(w)}</span>
                 {w.intro && <span className="wed-card__intro">{w.intro}</span>}
-                <span className="wed-card__link">View gallery <LongArrowIcon /></span>
+                <span className="wed-card__link">View wedding <LongArrowIcon /></span>
               </span>
             </Link>
           ))}

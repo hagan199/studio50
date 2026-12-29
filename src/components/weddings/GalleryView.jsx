@@ -3,23 +3,30 @@ import useScrollAnimation from '../../hooks/useScrollAnimation';
 import GradSectionHeader from '../graduation/GradSectionHeader';
 import Lightbox from '../graduation/Lightbox';
 import { DownloadIcon } from '../graduation/icons';
-import { coupleNames, formatWeddingDate } from '../../utils/weddings';
+import { coupleNames, formatWeddingDate, scheduleDays, sectionHeading } from '../../utils/weddings';
 import { formatBytes } from '../../utils/imageUpload';
-import { safeHref } from '../../utils/media';
+import FormattedText from '../ui/FormattedText';
+import PasswordForm from './PasswordForm';
+import { WeddingDetails, WeddingSchedule } from './WeddingEvent';
 import WeddingHero from './WeddingHero';
+import WeddingVideos from './WeddingVideos';
 
 const ALL = '__all__';
-const paragraphs = (text = '') => text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
 
 const formatSize = (bytes) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : formatBytes(bytes));
 
-/** The couple's unlocked page: welcome, story, details and photographs. */
-export default function GalleryView({ wedding, onDownload, onImageError, onLeave, downloadError }) {
+/**
+ * A couple's page: welcome, story, schedule, details, films and photographs.
+ * Visitors without the password see what the studio made public; `unlocked`
+ * adds the rest, including downloads.
+ */
+export default function GalleryView({ wedding, onDownload, onImageError, onLeave, onUnlock, downloadError }) {
   const [filter, setFilter] = useState(ALL);
   const [openIndex, setOpenIndex] = useState(null);
-  const { photos, collections, details, downloadParts } = wedding;
-  // View links are renewed while the page is open; only animate on first show.
-  const ref = useScrollAnimation([]);
+  const { photos, collections, downloadParts, unlocked, mediaLocked } = wedding;
+  // View links are renewed while the page is open; only animate on first show
+  // and when the password reveals more.
+  const ref = useScrollAnimation([unlocked]);
 
   const usedCollections = useMemo(() => {
     const used = new Set(photos.map((p) => p.collectionId));
@@ -33,8 +40,11 @@ export default function GalleryView({ wedding, onDownload, onImageError, onLeave
     [visible]
   );
 
-  const story = paragraphs(wedding.story);
   const names = coupleNames(wedding);
+  const count = `${photos.length} photograph${photos.length === 1 ? '' : 's'}`;
+  let description = 'The photographs are on their way. Please check back soon.';
+  if (mediaLocked) description = 'The photographs and films are private to the couple and their guests.';
+  else if (photos.length) description = unlocked ? `${count}, ready to view and download in full resolution.` : count;
 
   return (
     <div ref={ref}>
@@ -48,52 +58,38 @@ export default function GalleryView({ wedding, onDownload, onImageError, onLeave
         }}
       >
         {wedding.hashtag && <p className="wed-hashtag">{wedding.hashtag}</p>}
-        {photos.length > 0 && (
-          <div className="hero-buttons">
+        <div className="hero-buttons">
+          {(photos.length > 0 || mediaLocked) && (
             <a href="#wedding-photos" className="button hero-btn primary"><span>View Photographs</span></a>
-          </div>
-        )}
+          )}
+          {scheduleDays(wedding).length > 0 && (
+            <a href="#wedding-schedule" className="button hero-btn secondary"><span>Order of Events</span></a>
+          )}
+        </div>
       </WeddingHero>
 
-      {story.length > 0 && (
+      {wedding.story.trim() && (
         <section className="grad-section wed-story">
           <div className="wed-story__inner">
-            <GradSectionHeader label="Our Story" heading={names} />
-            {story.map((p, i) => <p key={i} className="wed-prewrap" data-animate="fade-up">{p}</p>)}
+            <GradSectionHeader label={names} heading={sectionHeading(wedding, 'story')} />
+            <div data-animate="fade-up"><FormattedText text={wedding.story} justify /></div>
           </div>
         </section>
       )}
 
-      {details.length > 0 && (
-        <section className="grad-section wed-details">
-          <div className="grad-container">
-            <GradSectionHeader label="The Day" heading="Wedding Details" />
-            <div className="wed-details__grid">
-              {details.map((d) => {
-                const href = safeHref(d.linkUrl);
-                return (
-                  <div key={d.id} className="wed-detail" data-animate="fade-up">
-                    {d.title && <h3 className="wed-detail__title">{d.title}</h3>}
-                    {d.text && <p className="wed-detail__text wed-prewrap">{d.text}</p>}
-                    {href && <a href={href} className="wed-detail__link" target="_blank" rel="noopener noreferrer">{d.linkLabel || 'Open link'} ↗</a>}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-      )}
+      <WeddingSchedule wedding={wedding} />
+      <WeddingDetails wedding={wedding} />
+      <WeddingVideos wedding={wedding} onDownload={onDownload} onExpired={onImageError} />
 
       <section className="grad-section grad-photos" id="wedding-photos">
         <div className="grad-container">
           <GradSectionHeader
             label="Gallery"
-            heading="The Photographs"
-            description={photos.length
-              ? `${photos.length} photograph${photos.length === 1 ? '' : 's'}, ready to view and download in full resolution.`
-              : 'The photographs are on their way. Please check back soon.'}
+            heading={sectionHeading(wedding, 'photos')}
+            description={description}
           >
-            {photos.length > 0 && (
+            {mediaLocked && <PasswordForm light label="Enter the password the couple gave you" buttonText="View" onUnlock={onUnlock} />}
+            {downloadParts.length > 0 && (
               <div className="wed-download-all">
                 {downloadParts.map((part, i) => (
                   <button key={i} type="button" className="button black" onClick={() => onDownload({ part: i })}>
@@ -137,17 +133,27 @@ export default function GalleryView({ wedding, onDownload, onImageError, onLeave
                     />
                     {photo.caption && <span className="grad-masonry__caption">{photo.caption}</span>}
                   </button>
-                  <button type="button" className="wed-photo__download" onClick={() => onDownload({ photoId: photo.id })} aria-label={`Download ${label}`}>
-                    <DownloadIcon width={16} height={16} />
-                  </button>
+                  {unlocked && (
+                    <button type="button" className="wed-photo__download" onClick={() => onDownload({ photoId: photo.id })} aria-label={`Download ${label}`}>
+                      <DownloadIcon width={16} height={16} />
+                    </button>
+                  )}
                 </div>
               );
             })}
           </div>
 
-          <p className="wed-leave">
-            On a shared device? <button type="button" onClick={onLeave}>Close this gallery</button>
-          </p>
+          {unlocked && (
+            <p className="wed-leave">
+              On a shared device? <button type="button" onClick={onLeave}>Close this gallery</button>
+            </p>
+          )}
+          {!unlocked && !mediaLocked && photos.length > 0 && (
+            <details className="wed-guest">
+              <summary>Were you a guest? Download the full-resolution files</summary>
+              <PasswordForm light label="Enter the password the couple gave you" buttonText="Unlock" onUnlock={onUnlock} />
+            </details>
+          )}
         </div>
       </section>
 
@@ -156,11 +162,11 @@ export default function GalleryView({ wedding, onDownload, onImageError, onLeave
         index={openIndex}
         onChange={setOpenIndex}
         onClose={() => setOpenIndex(null)}
-        renderActions={(item) => (
+        renderActions={unlocked ? (item) => (
           <button type="button" className="lightbox__btn" onClick={() => onDownload({ photoId: item.id })} aria-label="Download full resolution">
             <DownloadIcon />
           </button>
-        )}
+        ) : undefined}
       />
       {downloadError && <div className="wed-toast" role="alert">{downloadError}</div>}
     </div>

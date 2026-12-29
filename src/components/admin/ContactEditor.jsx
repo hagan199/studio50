@@ -32,6 +32,7 @@ export default function ContactEditor() {
   }, []);
 
   useEffect(() => {
+    if (!contact) return;
     if (initialLoad.current) { initialLoad.current = false; return; }
     setDirty(true);
   }, [contact]);

@@ -68,6 +68,18 @@ export async function uploadWeddingPhoto(galleryId, prepared, collectionId, onPr
   return res.data;
 }
 
+export async function uploadWeddingVideo(galleryId, file, onProgress) {
+  const form = new FormData();
+  form.append('name', file.name);
+  form.append('video', file);
+  const res = await api.post(`/api/weddings/admin/galleries/${galleryId}/videos`, form, {
+    headers: multipart,
+    timeout: 0,
+    onUploadProgress: (e) => e.total && onProgress?.(Math.round((e.loaded / e.total) * 100)),
+  });
+  return res.data;
+}
+
 export async function uploadWeddingCover(galleryId, file) {
   const bitmap = await decode(file);
   const form = new FormData();

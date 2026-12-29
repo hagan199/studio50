@@ -40,6 +40,7 @@ export default function ContentEditor() {
 
   // Dirty tracking — skip the very first render / initial data load
   useEffect(() => {
+    if (!content) return;
     if (initialLoad.current) { initialLoad.current = false; return; }
     setDirty(true);
   }, [content]);

@@ -62,7 +62,8 @@ export function hasSession(req, gallery) {
 // ── Signed media links ───────────────────────────────────────
 
 // Audience: "guest" links stop working as soon as access is revoked, "admin"
-// links also work for drafts, "public" links only ever open the cover.
+// links also work for drafts, "public" links open the cover and, for weddings
+// shared publicly, the web-sized photos and videos (never the originals).
 const sign = (parts) => crypto.createHmac("sha256", key("media")).update(parts.join("|")).digest("base64url");
 
 export function mediaUrl(gallery, item, variant, audience, { download = false } = {}) {

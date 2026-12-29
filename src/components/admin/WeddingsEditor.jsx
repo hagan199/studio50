@@ -6,7 +6,7 @@ import AdminSaveBar from './AdminSaveBar';
 import ImageField from './ImageField';
 import GalleryField from './GalleryField';
 import WeddingGalleryEditor from './WeddingGalleryEditor';
-import { Area, Field, GalleryStatus, Input, suggestPassword } from './weddingFields';
+import { Area, Field, GalleryStatus, Input, VisibilityField, suggestPassword } from './weddingFields';
 import { Section, LoadingSkeleton } from './AdminSection';
 import { formatBytes } from '../../utils/imageUpload';
 import { newId } from '../../utils/media';
@@ -16,7 +16,7 @@ import { coupleNames, formatWeddingDate, galleryPath } from '../../utils/wedding
 const CATEGORY = 'weddings';
 
 function NewGalleryForm({ onCreated }) {
-  const [form, setForm] = useState({ partnerOne: '', partnerTwo: '', date: '', password: suggestPassword() });
+  const [form, setForm] = useState({ partnerOne: '', partnerTwo: '', date: '', visibility: 'private', password: suggestPassword() });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const set = (patch) => setForm((prev) => ({ ...prev, ...patch }));
@@ -29,14 +29,14 @@ function NewGalleryForm({ onCreated }) {
       const res = await api.post('/api/weddings/admin/galleries', form);
       onCreated(res.data, form.password.trim());
     } catch (err) {
-      setError(err.response?.data?.error || 'Could not create the gallery.');
+      setError(err.response?.data?.error || 'Could not create the wedding.');
       setBusy(false);
     }
   };
 
   return (
     <form className="admin-item-card" onSubmit={submit}>
-      <div className="admin-item-card__header"><span className="admin-item-card__title">New wedding gallery</span></div>
+      <div className="admin-item-card__header"><span className="admin-item-card__title">New wedding</span></div>
       <div className="admin-grid-2">
         <Field label="Partner one *"><Input value={form.partnerOne} onChange={(v) => set({ partnerOne: v })} placeholder="e.g. Abena" required /></Field>
         <Field label="Partner two *"><Input value={form.partnerTwo} onChange={(v) => set({ partnerTwo: v })} placeholder="e.g. Samuel" required /></Field>
@@ -45,8 +45,9 @@ function NewGalleryForm({ onCreated }) {
           <Input value={form.password} onChange={(v) => set({ password: v })} minLength={8} required autoComplete="off" />
         </Field>
       </div>
+      <VisibilityField value={form.visibility} onChange={(v) => set({ visibility: v })} />
       {error && <div className="admin-alert admin-alert--error">{error}</div>}
-      <button type="submit" className="admin-btn admin-btn--primary" disabled={busy}>{busy ? 'Creating…' : 'Create gallery'}</button>
+      <button type="submit" className="admin-btn admin-btn--primary" disabled={busy}>{busy ? 'Creating…' : 'Create wedding'}</button>
     </form>
   );
 }
@@ -56,25 +57,25 @@ function GalleryList({ galleries, onOpen, onCreated, onDeleted }) {
   const [error, setError] = useState('');
 
   const remove = async (g) => {
-    const warning = `Delete the wedding of ${coupleNames(g)}?\n\nAll ${g.photoCount} photographs will be permanently deleted from the server. This cannot be undone.`;
+    const warning = `Delete the wedding of ${coupleNames(g)}?\n\nAll ${g.photoCount} photographs and ${g.videoCount} videos will be permanently deleted from the server. This cannot be undone.`;
     if (!window.confirm(warning)) return;
     setError('');
     try {
       await api.delete(`/api/weddings/admin/galleries/${g.id}`);
       onDeleted(g.id);
     } catch (err) {
-      setError(err.response?.data?.error || 'Could not delete the gallery.');
+      setError(err.response?.data?.error || 'Could not delete the wedding.');
     }
   };
 
   return (
-    <Section title="Wedding Galleries" count={galleries.length} defaultOpen>
+    <Section title="Couples" count={galleries.length} defaultOpen>
       <p className="grad-admin-note">
-        Each wedding has its own private link and password. Only galleries you choose to list appear on the Weddings page.
+        One entry per couple. Published weddings marked “Show in the Weddings menu” appear in the menu dropdown and on the Weddings page, newest first.
       </p>
       {error && <div className="admin-alert admin-alert--error">{error}</div>}
       {galleries.length === 0 && !adding && (
-        <div className="admin-empty-state"><div className="admin-empty-state__text">No wedding galleries yet. Create the first one below.</div></div>
+        <div className="admin-empty-state"><div className="admin-empty-state__text">No weddings yet. Create the first one below.</div></div>
       )}
       <div className="team-admin-list">
         {galleries.map((g) => (
@@ -83,7 +84,7 @@ function GalleryList({ galleries, onOpen, onCreated, onDeleted }) {
             <div className="team-admin-row__body">
               <span className="team-admin-row__name">{coupleNames(g)}<GalleryStatus gallery={g} /></span>
               <span className="team-admin-row__meta">
-                {[formatWeddingDate(g.date), `${g.photoCount} photo${g.photoCount === 1 ? '' : 's'}`, g.photoCount > 0 && formatBytes(g.bytes), g.listed && 'Listed on Weddings page'].filter(Boolean).join(' · ')}
+                {[formatWeddingDate(g.date), `${g.photoCount} photo${g.photoCount === 1 ? '' : 's'}`, g.videoCount > 0 && `${g.videoCount} video${g.videoCount === 1 ? '' : 's'}`, g.bytes > 0 && formatBytes(g.bytes), { public: 'Public', details: 'Photos private', private: 'Private' }[g.visibility], g.listed && 'In the menu'].filter(Boolean).join(' · ')}
               </span>
             </div>
             <div className="team-admin-row__actions">
@@ -97,7 +98,7 @@ function GalleryList({ galleries, onOpen, onCreated, onDeleted }) {
       <div style={{ marginTop: 12 }}>
         {adding
           ? <NewGalleryForm onCreated={onCreated} />
-          : <button type="button" className="admin-btn admin-btn--secondary" onClick={() => setAdding(true)}>+ New wedding gallery</button>}
+          : <button type="button" className="admin-btn admin-btn--secondary" onClick={() => setAdding(true)}>+ New wedding</button>}
       </div>
     </Section>
   );
@@ -161,7 +162,7 @@ function PageEditor({ page, onChange }) {
 
       <Section title="Weddings Page — Listed Weddings">
         <BlockText block={showcase} onChange={(c) => patch('showcase', c)} visibleLabel="Show listed weddings on the page" />
-        <p className="grad-admin-note">Turn on “List on the Weddings page” inside a gallery to include it here. Guests still need its password.</p>
+        <p className="grad-admin-note">Turn on “Show in the Weddings menu” inside a wedding to include it here.</p>
       </Section>
 
       <Section title="Weddings Page — Portfolio" count={portfolio.items.length}>

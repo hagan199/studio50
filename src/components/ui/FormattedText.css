@@ -1,0 +1,28 @@
+.formatted-text {
+  text-align: left;
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+.formatted-text > * + * { margin-top: 1em; }
+
+.formatted-text ul,
+.formatted-text ol {
+  margin-bottom: 0;
+  padding-left: 1.3em;
+}
+
+.formatted-text ul { list-style: disc; }
+.formatted-text ol { list-style: decimal; }
+.formatted-text li + li { margin-top: 0.35em; }
+.formatted-text li::marker { color: var(--color-primary-red, #fb3131); }
+
+/* Straight edges on both sides need a wide column: on a phone they would
+   open big gaps between the words. */
+@media screen and (min-width: 768px) {
+  .formatted-text--justify {
+    text-align: justify;
+    text-wrap: wrap; /* "pretty" shortens lines, which justifying then stretches */
+    hyphens: auto;
+  }
+}
