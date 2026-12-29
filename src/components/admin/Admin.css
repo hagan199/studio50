@@ -1118,22 +1118,31 @@ select.admin-field__input option {
 }
 
 .admin-image-field__thumb-actions {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 8px;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.9));
   display: flex;
-  gap: 6px;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity 0.2s;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px;
 }
 
-.admin-image-field__thumb:hover .admin-image-field__thumb-actions {
-  opacity: 1;
+.admin-image-field__thumb-actions .admin-btn {
+  min-height: 34px;
+  padding-inline: 14px;
+  border-color: rgba(255, 255, 255, 0.16);
+  background: #262626;
+  color: #eee;
 }
+
+.admin-image-field__thumb-actions .admin-btn:hover:not(:disabled) { background: #333; color: #fff; }
+
+.admin-image-field__thumb-actions .admin-btn--danger {
+  border-color: rgba(248, 113, 113, 0.4);
+  background: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+}
+
+.admin-image-field__thumb-actions .admin-btn--danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.28); }
+
+.admin-image-field__gallery--multi .admin-btn { padding-inline: 10px; }
 
 .admin-image-field__thumb-url {
   padding: 4px 8px;
@@ -1867,13 +1876,6 @@ select.admin-field__input option {
 }
 
 /* Under the player rather than over it, so the native controls stay usable */
-.admin-video-field__preview .admin-image-field__thumb-actions {
-  position: static;
-  opacity: 1;
-  background: none;
-  justify-content: flex-start;
-}
-
 /* ==================== Gallery field (multi-image) ==================== */
 .admin-gallery-field__count {
   margin-left: 8px;

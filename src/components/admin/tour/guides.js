@@ -165,14 +165,14 @@ export const GUIDES = [
     id: 'home-image', path: '/admin', title: 'Change the homepage pictures', about: 'The big pictures at the top', keywords: 'image photo upload background banner hero slideshow replace',
     steps: [
       { target: { panel: 'Hero Section', field: 'Gallery Images' }, act: true, title: 'The homepage slideshow', body: 'If there are pictures here, the homepage fades between them. Wide pictures work best.', do: 'Press the box or drag pictures onto it, and wait until they finish uploading. Use Remove on any you no longer want.' },
-      { target: { panel: 'Hero Section', field: 'Background Image' }, act: true, title: 'Or use a single picture', body: 'This one is only used when the slideshow is empty. If you changed this and nothing happened, that’s why.', do: 'Press the box to upload, or point at the picture and press Replace.' },
+      { target: { panel: 'Hero Section', field: 'Background Image' }, act: true, title: 'Or use a single picture', body: 'This one is only used when the slideshow is empty. If you changed this and nothing happened, that’s why.', do: 'Press the box to upload. If there’s already a picture, press Replace under it.' },
       save('Your pictures have been uploaded, but the homepage keeps the old ones until you save.'),
     ],
   },
   {
     id: 'logo', path: '/admin', title: 'Change your logo', keywords: 'brand image picture name',
     steps: [
-      { target: { panel: 'Brand Info', field: 'Logo' }, act: true, title: 'Your logo', body: 'Use a PNG or SVG with no empty space around it. Empty space makes the logo look small on the website.', do: 'Press the box to upload, or point at the logo and press Replace.' },
+      { target: { panel: 'Brand Info', field: 'Logo' }, act: true, title: 'Your logo', body: 'Use a PNG or SVG with no empty space around it. Empty space makes the logo look small on the website.', do: 'Press the box to upload. If there’s already a logo, press Replace under it.' },
       { target: { panel: 'Brand Info', field: 'Brand Name' }, act: true, title: 'Your business name', body: 'Used in the copyright line at the bottom, and read aloud to visitors who can’t see the logo.', do: 'Check it’s right.' },
       save(),
     ],
