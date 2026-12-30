@@ -669,6 +669,18 @@
 .wed-contact__whatsapp svg { color: #25d366; }
 .wed-contact__call:focus-visible, .wed-contact__whatsapp:focus-visible { outline: 2px solid var(--wed-accent, #fb3131); outline-offset: 3px; }
 
+/* Nobody has a picture: name on the left, ways to reach them on the right */
+.wed-contact--plain { grid-template: 'who actions' auto / minmax(0, 1fr) auto; align-items: center; column-gap: 24px; padding: 24px 0; }
+.wed-contact--plain .wed-contact__name { font-size: clamp(1.25rem, 1.9vw, 1.45rem); }
+.wed-contact--plain .wed-contact__actions { flex-wrap: nowrap; margin-top: 0; }
+.wed-contact--plain :is(.wed-contact__call, .wed-contact__whatsapp) { flex: none; width: 146px; min-height: 48px; padding: 0 12px; }
+.wed-contact--plain .wed-contact__call { width: 198px; }
+
+/* The question stays beside a long list of names */
+@media (min-width: 1200px) {
+  .wed-rsvp__intro { position: sticky; top: 190px; }
+}
+
 @media (hover: hover) {
   .wed-contact__call:hover { background: var(--wed-dark, #171717); color: #fff; }
   .wed-contact__whatsapp:hover { background: var(--wed-nav, #373737); }
@@ -817,7 +829,7 @@
   .wed-nav a[aria-current]::after { right: 4px; left: 4px; }
 }
 
-@media (max-width: 991px) {
+@media (max-width: 1199px) {
   .wed-rsvp__layout { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .wed-rsvp__intro .grad-header__title { max-width: none; }
 }
@@ -827,6 +839,9 @@
   .wed-contact { grid-template: 'photo who' auto 'actions actions' auto / 96px minmax(0, 1fr); column-gap: 20px; padding: 26px 0; }
   .wed-contact__who { align-self: center; }
   .wed-contact__actions { margin-top: 18px; }
+  .wed-contact--plain { grid-template: 'who' auto 'actions' auto / minmax(0, 1fr); padding: 22px 0; }
+  .wed-contact--plain .wed-contact__actions { flex-wrap: wrap; margin-top: 14px; }
+  .wed-contact--plain :is(.wed-contact__call, .wed-contact__whatsapp) { flex: 1 1 130px; width: auto; gap: 8px; padding: 0 8px; font-size: 0.93rem; }
 }
 
 /* Phones held sideways: keep the names on the first screen */

@@ -21,6 +21,9 @@ export default function WeddingRsvp({ wedding, preview, onImageError }) {
     return <ComingSoon label="RSVP" heading={sectionHeading(wedding, 'rsvp')} text="RSVP details are on their way. Please check back soon." />;
   }
 
+  // Without a single picture, short rows read better than a column of initials.
+  const pictures = contacts.some((c) => c.photoUrl);
+
   return (
     <section className="grad-section wed-rsvp" id="rsvp">
       <div className="grad-container wed-rsvp__layout">
@@ -34,12 +37,14 @@ export default function WeddingRsvp({ wedding, preview, onImageError }) {
             {contacts.map((c) => {
               const chat = rsvpLink(c, wedding);
               return (
-                <li key={c.id} className="wed-contact" data-animate="fade-up">
-                  <div className="wed-contact__photo">
-                    {c.photoUrl
-                      ? <img src={c.photoUrl} alt={c.name} loading="lazy" decoding="async" onError={onImageError} />
-                      : <span aria-hidden="true">{initials(c.name) || '♥'}</span>}
-                  </div>
+                <li key={c.id} className={`wed-contact${pictures ? '' : ' wed-contact--plain'}`} data-animate="fade-up">
+                  {pictures && (
+                    <div className="wed-contact__photo">
+                      {c.photoUrl
+                        ? <img src={c.photoUrl} alt={c.name} loading="lazy" decoding="async" onError={onImageError} />
+                        : <span aria-hidden="true">{initials(c.name) || '♥'}</span>}
+                    </div>
+                  )}
                   <div className="wed-contact__who">
                     {c.name && <h3 className="wed-contact__name">{c.name}</h3>}
                     {c.role && <p className="wed-contact__role">{c.role}</p>}
