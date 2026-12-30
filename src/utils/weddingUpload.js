@@ -7,6 +7,7 @@ const PREVIEW_EDGE = 2000;
 const THUMB_EDGE = 700;
 const COVER_EDGE = 2400;
 const CONTACT_EDGE = 640;
+const PICTURE_EDGE = 2000;
 
 const canvasJpeg = (canvas, quality) =>
   new Promise((resolve, reject) => {
@@ -100,11 +101,14 @@ export const uploadWeddingCover = (galleryId, file) => uploadPicture(galleryId, 
 /** Returns { photo, photoUrl } to put on the contact; saved with the gallery. */
 export const uploadContactPhoto = (galleryId, file) => uploadPicture(galleryId, 'contact-photo', 'photo', file, CONTACT_EDGE);
 
+export const uploadSchedulePicture = (galleryId, file) => uploadPicture(galleryId, 'schedule-images', 'picture', file, PICTURE_EDGE);
+export const uploadShareSource = (galleryId, file) => uploadPicture(galleryId, 'share-source', 'picture', file, PICTURE_EDGE);
+
 const SHARE_SIZE = [1200, 630]; // what WhatsApp and Facebook ask for
 
-/** Cut the link preview from the first cover picture, as positioned for computers. */
+/** Cut the link preview from the chosen picture, else the first cover picture as positioned for computers. */
 export async function uploadSharePicture(gallery) {
-  const cover = gallery.covers.find((c) => !c.video);
+  const cover = gallery.sharePicture || gallery.covers.find((c) => !c.video);
   const bitmap = await createImageBitmap(await (await fetch(cover.url)).blob());
   const [width, height] = SHARE_SIZE;
   const canvas = Object.assign(document.createElement('canvas'), { width, height });

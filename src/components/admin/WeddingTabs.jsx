@@ -6,7 +6,7 @@ const INTROS = {
   story: 'What guests read when they press Our Love Story.',
   photos: 'What guests see when they press Photographs: your videos, albums and pictures.',
   rsvp: 'What guests see when they press RSVP: your message and the people they can reply to.',
-  schedule: 'What guests see when they press Schedule: the events of the day, in time order.',
+  schedule: 'What guests see when they press Schedule: the events of the day, then your pictures and the weather.',
   settings: 'For you, not guests: the link and password, publishing, who can see the page, and its colours.',
 };
 const TABS = [...VIEWS, ['settings', 'Sharing & Settings']];

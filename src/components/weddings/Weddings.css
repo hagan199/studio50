@@ -580,6 +580,84 @@
 
 .wed-detail__link:hover { text-decoration: underline; }
 
+/* ── Pictures under the schedule ── */
+.wed-pictures { padding-bottom: 100px; background: #fff; }
+.wed-soon + .wed-pictures { padding-top: 72px; }
+.wed-schedule + .wed-pictures { margin-top: -36px; }
+.wed-pictures__list { display: grid; gap: 16px; max-width: 860px; margin: 0 auto; padding: 0; list-style: none; }
+.wed-pictures__list--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wed-pictures__list--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 1100px; }
+
+.wed-pictures button {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--wed-soft, #f6f5f2);
+  cursor: zoom-in;
+}
+
+.wed-pictures__list--1 button { aspect-ratio: 3 / 2; }
+.wed-pictures button:focus-visible { outline: 3px solid var(--wed-accent, #fb3131); outline-offset: 3px; }
+.wed-pictures img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* ── Weather ── */
+.wed-weather { overflow: hidden; padding: 88px 0 40px; background: var(--wed-dark, #171717); color: #fff; }
+
+.wed-weather__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: end;
+  column-gap: clamp(40px, 7vw, 110px);
+}
+
+.wed-weather .grad-header__label { color: var(--wed-accent-on-dark, #ff8a8a); }
+.wed-weather .grad-header__title { color: #fff; text-wrap: balance; }
+.wed-weather__now { min-height: 190px; margin-top: 26px; }
+.wed-weather__main { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 16px; }
+.wed-weather__high { font-size: clamp(4.4rem, 9vw, 7rem); font-weight: 800; letter-spacing: -4px; line-height: 0.9; }
+.wed-weather__high small { margin-left: 2px; font-size: 0.34em; font-weight: 600; letter-spacing: 0; vertical-align: 1.15em; }
+.wed-weather__sky { padding-bottom: 4px; font-size: 1.35rem; font-weight: 600; }
+.wed-weather__about { max-width: 30em; color: rgba(255, 255, 255, 0.8); line-height: 1.7; }
+
+.wed-weather__day svg { display: block; width: 100%; height: auto; overflow: visible; }
+.wed-sky__path, .wed-sky__passed, .wed-sky__ground { fill: none; stroke: rgba(255, 255, 255, 0.32); stroke-width: 2; }
+.wed-sky__path { stroke-dasharray: 2 9; stroke-linecap: round; }
+.wed-sky__passed { stroke: #f7c667; }
+.wed-sky__ground { stroke: rgba(255, 255, 255, 0.24); }
+.wed-sky__sun { fill: #f7c667; }
+.wed-sky__clouds { animation: wed-drift 9s ease-in-out infinite alternate; }
+.wed-sky__cloud { fill: #f1f1f1; }
+.wed-sky__cloud--far { fill: #b9bcc2; }
+.wed-sky__rain { fill: none; stroke: #a9cdf0; stroke-width: 3.5; stroke-linecap: round; }
+.wed-sky__bolt { fill: #f7c667; }
+
+@keyframes wed-drift { from { transform: translateX(-7px); } to { transform: translateX(9px); } }
+@media (prefers-reduced-motion: reduce) { .wed-sky__clouds { animation: none; } }
+
+.wed-weather__times { display: flex; justify-content: space-between; gap: 10px; margin: 14px 0 0; }
+.wed-weather__times .is-start { text-align: center; }
+.wed-weather__times div:last-child { text-align: right; }
+.wed-weather dt { color: rgba(255, 255, 255, 0.72); font-size: 0.85rem; }
+.wed-weather dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.wed-weather__times .is-start dd { color: #f7c667; }
+
+.wed-weather__facts {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 48px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.wed-weather__facts div { padding: 22px 0 0; }
+.wed-weather__facts div + div { padding-left: 24px; border-left: 1px solid rgba(255, 255, 255, 0.18); }
+.wed-weather__facts dd { font-size: 1.25rem; }
+.wed-weather__source { grid-column: 1 / -1; margin-top: 30px; color: rgba(255, 255, 255, 0.6); font-size: 0.8rem; }
+
 /* ── RSVP ── */
 .wed-rsvp { background: var(--wed-soft, #f6f5f2); }
 
@@ -832,6 +910,21 @@
 @media (max-width: 1199px) {
   .wed-rsvp__layout { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .wed-rsvp__intro .grad-header__title { max-width: none; }
+}
+
+@media (max-width: 767px) {
+  .wed-pictures { padding-bottom: 72px; }
+  .wed-schedule + .wed-pictures { margin-top: -24px; }
+  .wed-pictures__list { gap: 10px; }
+  .wed-pictures__list--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wed-pictures__list--3 li:first-child { grid-column: 1 / -1; }
+  .wed-weather { padding: 68px 0 32px; }
+  .wed-weather__layout { grid-template-columns: minmax(0, 1fr); row-gap: 28px; }
+  .wed-weather__now { min-height: 220px; margin-top: 22px; }
+  .wed-weather__facts { margin-top: 6px; }
+  .wed-weather__facts div + div { padding-left: 14px; }
+  .wed-weather__facts dd { font-size: 1.05rem; }
+  .wed-weather__source { margin-top: 0; }
 }
 
 /* Buttons run the full width, below the picture and the name */

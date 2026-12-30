@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import api from '../../utils/api';
 import useAdminSave from '../../hooks/useAdminSave';
+import useUploadJob from '../../hooks/useUploadJob';
 import AdminToast from './AdminToast';
 import AdminSaveBar from './AdminSaveBar';
 import CoverEditor from './CoverEditor';
 import WeddingColorsEditor from './WeddingColorsEditor';
 import WeddingContactsEditor from './WeddingContactsEditor';
+import { SchedulePicturesEditor, WeatherEditor } from './WeddingDayExtras';
 import WeddingEventEditor from './WeddingEventEditor';
 import WeddingPhotoManager from './WeddingPhotoManager';
 import WeddingVideoManager from './WeddingVideoManager';
@@ -14,7 +16,6 @@ import WeddingTabs, { TabLink, TabPanel } from './WeddingTabs';
 import { Section, LoadingSkeleton } from './AdminSection';
 import { Area, BoldToggle, Field, GalleryStatus, HeadingField, Input, VisibilityField, suggestPassword } from './weddingFields';
 import { newId } from '../../utils/media';
-import { uploadErrorMessage } from '../../utils/imageUpload';
 import { COVER_ACCEPT, uploadCoverFiles, uploadSharePicture, uploadWeddingCover, uploadWeddingCoverVideo } from '../../utils/weddingUpload';
 import { coupleNames, galleryPath } from '../../utils/weddings';
 
@@ -41,7 +42,11 @@ const toDraft = (g) => ({
   headings: g.headings,
   events: g.events,
   videos: g.videos,
+  scheduleImages: g.scheduleImages,
+  showWeather: g.showWeather,
+  weatherPlace: g.weatherPlace,
   details: g.details,
+  sharePicture: g.sharePicture,
   shareTitle: g.shareTitle,
   shareText: g.shareText,
   rsvpNote: g.rsvpNote,
@@ -142,22 +147,7 @@ function AccessPanel({ gallery, busy, onAccess, onPassword }) {
 
 /** Pictures are stored as soon as they are added; order and position with Save. */
 function CoverField({ gallery, slides, title, onChange, onStored, onUploadingChange }) {
-  const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
-
-  const run = async (job) => {
-    setBusy('Working…');
-    onUploadingChange(true);
-    setError('');
-    try {
-      await job();
-    } catch (err) {
-      setError(uploadErrorMessage(err));
-    } finally {
-      setBusy('');
-      onUploadingChange(false);
-    }
-  };
+  const { busy, error, run, setBusy } = useUploadJob(onUploadingChange);
 
   return (
     <Field label="Cover pictures and videos" hint="Shown behind the couple’s names, also before the password is entered. With two or more, the cover becomes a slideshow.">
@@ -255,16 +245,26 @@ export default function WeddingGalleryEditor({ id, initialPassword = '', onBack 
   const set = (patch) => { setDraft((prev) => ({ ...prev, ...patch })); setDirty(true); };
   const setPhotos = (update) => { setDraft((prev) => ({ ...prev, photos: update(prev.photos) })); setDirty(true); };
 
-  /** Cover pictures were added or removed: keep order and positions not saved yet. */
-  const takeCovers = (saved) => {
+  /** Pictures were added to or removed from `key`: keep order and positions not saved yet. */
+  const takePictures = (key) => (saved) => {
     setGallery(saved);
     setDraft((prev) => {
-      const known = new Set(prev.covers.map((c) => c.id));
-      const stored = new Map(saved.covers.map((c) => [c.id, c]));
-      const kept = prev.covers.filter((c) => stored.has(c.id));
-      const added = saved.covers.filter((c) => !known.has(c.id));
-      return { ...prev, covers: added[0] && added[0] === saved.covers[0] ? [...added, ...kept] : [...kept, ...added] };
+      const known = new Set(prev[key].map((c) => c.id));
+      const stored = new Map(saved[key].map((c) => [c.id, c]));
+      const kept = prev[key].filter((c) => stored.has(c.id));
+      const added = saved[key].filter((c) => !known.has(c.id));
+      return { ...prev, [key]: added[0] && added[0] === saved[key][0] ? [...added, ...kept] : [...kept, ...added] };
     });
+  };
+  const takeCovers = takePictures('covers');
+  const takeSharePicture = (saved) => {
+    setGallery(saved);
+    setDraft((prev) => ({ ...prev, sharePicture: saved.sharePicture }));
+  };
+  /** One of the cover pictures for the link, or null to follow the cover again. */
+  const pickSharePicture = async (coverId) => {
+    const path = `${base}/share-source`;
+    takeSharePicture((await (coverId ? api.post(`${path}/from-cover`, { coverId }) : api.delete(path))).data);
   };
 
   /** Actions that apply straight away; unsaved edits in the form are kept. */
@@ -418,6 +418,9 @@ export default function WeddingGalleryEditor({ id, initialPassword = '', onBack 
           ))}
           <button type="button" className="admin-btn admin-btn--secondary" onClick={() => set({ details: [...draft.details, { id: newId('detail'), title: '', text: '', linkLabel: '', linkUrl: '' }] })}>+ Add card</button>
         </Section>
+
+        <SchedulePicturesEditor galleryId={id} pictures={draft.scheduleImages} onChange={(scheduleImages) => set({ scheduleImages })} onStored={takePictures('scheduleImages')} onUploadingChange={setUploading} />
+        <WeatherEditor draft={draft} found={gallery.weatherFound} places={gallery.weatherPlaces} onChange={set} />
       </TabPanel>
 
       <TabPanel tab="rsvp" active={tab} slug={gallery.slug} onOpen={openTab}>
@@ -487,7 +490,7 @@ export default function WeddingGalleryEditor({ id, initialPassword = '', onBack 
           <p className="grad-admin-note">Ask the couple first: this shows their names, date, cover and welcome message to everyone. The wedding must also be published.</p>
         </Section>
 
-        <WeddingShareEditor draft={draft} defaults={gallery.shareDefaults} link={`${window.location.host}${galleryPath(gallery.slug)}`} onChange={set} />
+        <WeddingShareEditor galleryId={id} draft={draft} defaults={gallery.shareDefaults} link={`${window.location.host}${galleryPath(gallery.slug)}`} onChange={set} onPick={pickSharePicture} onStored={takeSharePicture} onUploadingChange={setUploading} />
 
         <WeddingColorsEditor colors={draft.colors} names={coupleNames(draft)} onChange={(colors) => set({ colors })} />
       </TabPanel>

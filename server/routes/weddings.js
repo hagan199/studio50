@@ -32,6 +32,8 @@ import {
 } from "../utils/weddingStore.js";
 import { coupleSlug } from "../utils/weddingSlug.js";
 import { defaultShare, shareWords } from "../utils/sharePreview.js";
+import { weatherFrame, weatherPlace, weddingWeather } from "../utils/weather.js";
+import { PLACES, placeNamed } from "../utils/weatherPlaces.js";
 import { buildZip, crc32File, downloadName, sniffImage, sniffVideo, zipParts } from "../utils/weddingFiles.js";
 
 const pagePath = getDataPath("weddings.json");
@@ -101,7 +103,7 @@ const clock = (v) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v || "") ? v : "");
 //   public:  photos and videos can be viewed as well
 const VISIBILITY = ["private", "details", "public"];
 const visibility = (v) => (VISIBILITY.includes(v) ? v : "private");
-const HEADING_KEYS = ["story", "schedule", "details", "rsvp", "videos", "photos"];
+const HEADING_KEYS = ["story", "schedule", "details", "weather", "rsvp", "videos", "photos"];
 // Each couple's own page colours; an empty one falls back to Studio50's.
 const COLOR_KEYS = ["accent", "dark", "soft"];
 // Which of the one-line details the page shows in bold.
@@ -137,16 +139,34 @@ const setCovers = (g, covers) => {
   g.cover = firstPicture(covers) ? coverFile(firstPicture(covers)) : "";
 };
 
-/** Names the picture and position a link preview is cut from. */
+/** The picture link previews are cut from: the studio's choice, else the cover. */
+const shareSource = (g) => g.sharePicture || firstPicture(g.covers);
+const shareSourceFile = (g) => (g.sharePicture ? pictureFile(g.sharePicture) : coverFile(shareSource(g)));
+/** Names that picture and its position. */
 const shareCut = (g) => {
-  const c = firstPicture(g.covers);
+  const c = shareSource(g);
   return c ? [c.id.replace("cover-", ""), c.x, c.y, c.zoom].join("_") : "";
 };
+
+// Single pictures with a position: under the schedule, and for link previews.
+const SCHEDULE_IMAGE_MAX = 3;
+const pictureFile = (picture) => `${picture.id}.jpg`;
+const pictureView = (g, picture, audience) => ({ ...picture, url: mediaUrl(g, picture.id, "picture", audience) });
 
 const within = (v, min, max, fallback) => (Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback);
 /** Which part of a cover picture stays in view. */
 const place = (p, start) => ({ x: within(p?.x, 0, 100, start.x), y: within(p?.y, 0, 100, start.y), zoom: within(p?.zoom, 1, 3, 1) });
 const places = (p, start) => ({ ...place(p, start), phone: p?.phone && typeof p.phone === "object" ? place(p.phone, start) : null });
+
+/** Order and position only. Pictures `sent` does not mention stay, at the end. */
+function arrange(stored, sent, position) {
+  const left = new Map(stored.map((p) => [p.id, p]));
+  const ordered = sent.flatMap((p) => {
+    const picture = left.get(p.id);
+    return left.delete(p.id) ? [{ ...picture, ...position(p, COVER_START) }] : [];
+  });
+  return [...ordered, ...left.values()];
+}
 
 /** Before the password: only what the couple's invitation already says. */
 const teaser = (g, audience = "public") => ({
@@ -202,6 +222,8 @@ const infoView = (g, audience) => ({
   story: g.story,
   headings: g.headings,
   events: g.events,
+  scheduleImages: g.scheduleImages.map((p) => pictureView(g, p, audience)),
+  weather: weatherFrame(g),
   details: g.details,
   rsvpNote: g.rsvpNote,
   contacts: g.contacts.map((c) => contactView(g, c, audience)),
@@ -258,6 +280,11 @@ const adminView = (g) => ({
   shareDefaults: defaultShare(g),
   shareCut: shareCut(g),
   shareReady: g.shareCut === shareCut(g),
+  sharePicture: g.sharePicture && pictureView(g, g.sharePicture, "admin"),
+  showWeather: g.showWeather,
+  weatherPlace: g.weatherPlace,
+  weatherFound: weatherPlace({ ...g, weatherPlace: "" })?.name || "",
+  weatherPlaces: PLACES.map((p) => p.name),
   covers: g.covers.map((c) => coverView(g, c, "admin")),
   collections: g.collections,
   videos: g.videos.map((v) => ({ ...videoView(g, v, "admin"), name: v.name || "" })),
@@ -307,6 +334,15 @@ router.get("/g/:slug", handle(async (req, res) => {
   res.json({ status: "locked", slug: gallery.slug, wedding: teaser(gallery) });
 }));
 
+// Asked for separately: the page must not wait for a weather service.
+router.get("/g/:slug/weather", handle(async (req, res) => {
+  const preview = req.query.preview === "1" && isAdminRequest(req);
+  const gallery = preview ? findBySlug(req.params.slug) : guestGallery(req);
+  if (!gallery) throw new HttpError(404, "Gallery not found");
+  if (!preview && gallery.visibility === "private" && !hasSession(req, gallery)) throw new HttpError(403, "Please enter the gallery password again");
+  res.json({ weather: await weddingWeather(gallery) });
+}));
+
 router.post("/g/:slug/unlock", handle(async (req, res) => {
   const gallery = guestGallery(req);
   const password = req.body?.password;
@@ -344,9 +380,8 @@ router.post("/g/:slug/unlock", handle(async (req, res) => {
 const SHARE_FILE = "share.jpg";
 router.get("/g/:slug/share.jpg", handle(async (req, res) => {
   const gallery = guestGallery(req);
-  const cover = firstPicture(gallery.covers);
-  if (!cover) throw new HttpError(404, "Not found");
-  const file = gallery.shareCut === shareCut(gallery) ? SHARE_FILE : coverFile(cover);
+  if (!shareSource(gallery)) throw new HttpError(404, "Not found");
+  const file = gallery.shareCut === shareCut(gallery) ? SHARE_FILE : shareSourceFile(gallery);
   res.set({ "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, nofollow" });
   res.type("image/jpeg").sendFile(path.join(galleryDir(gallery.id), file));
 }));
@@ -404,7 +439,7 @@ const photoRef = (v) => (/^[0-9a-f]{16}$/.test(v || "") ? v : "");
 /** What a link without the password may open. */
 const isPublicMedia = (g, variant) =>
   isOpenToGuests(g) &&
-  (variant === "cover" || (variant === "contact" && g.visibility !== "private") || (g.visibility === "public" && ["thumb", "preview", "video"].includes(variant)));
+  (variant === "cover" || (["contact", "picture"].includes(variant) && g.visibility !== "private") || (g.visibility === "public" && ["thumb", "preview", "video"].includes(variant)));
 
 async function sendZip(res, gallery, part) {
   const photos = zipParts(gallery.photos)[part];
@@ -465,6 +500,11 @@ router.get("/media/:galleryId/:item/:variant", handle(async (req, res) => {
     const known = link.audience === "admin" || gallery.contacts.some((c) => c.photo === item);
     if (!known || !photoRef(item)) throw new HttpError(404, "Not found");
     file = contactFile(item);
+    res.type("image/jpeg");
+  } else if (variant === "picture") {
+    const picture = [...gallery.scheduleImages, link.audience === "admin" && gallery.sharePicture].find((p) => p && p.id === item);
+    if (!picture) throw new HttpError(404, "Not found");
+    file = pictureFile(picture);
     res.type("image/jpeg");
   } else if (gallery.videos.some((v) => v.id === item)) {
     const video = gallery.videos.find((v) => v.id === item);
@@ -648,6 +688,8 @@ admin.patch("/galleries/:id", handle(async (req, res) => {
   if (typeof body.showDetails === "boolean") fields.showDetails = body.showDetails;
   if (typeof body.shareTitle === "string") fields.shareTitle = line(body.shareTitle, 90);
   if (typeof body.shareText === "string") fields.shareText = line(body.shareText, 200);
+  if (typeof body.showWeather === "boolean") fields.showWeather = body.showWeather;
+  if (typeof body.weatherPlace === "string") fields.weatherPlace = placeNamed(body.weatherPlace)?.name || "";
   if (typeof body.rsvpNote === "string") fields.rsvpNote = str(body.rsvpNote, 1000);
   if (Array.isArray(body.contacts)) {
     fields.contacts = list(body.contacts, 20).map((c) => ({
@@ -667,15 +709,9 @@ admin.patch("/galleries/:id", handle(async (req, res) => {
     const kept = new Set((fields.contacts || g.contacts).map((c) => c.photo));
     unusedPhotos = g.contacts.map((c) => c.photo).filter((photo) => photo && !kept.has(photo));
     Object.assign(g, fields);
-    if (Array.isArray(body.covers)) {
-      // Order and position only. Pictures it does not mention stay, at the end.
-      const left = new Map(g.covers.map((c) => [c.id, c]));
-      const ordered = list(body.covers, COVER_MAX).filter((c) => c && left.has(c.id)).flatMap((c) => {
-        const stored = left.get(c.id);
-        return left.delete(c.id) ? [{ ...stored, ...places(c, COVER_START) }] : [];
-      });
-      setCovers(g, [...ordered, ...left.values()]);
-    }
+    if (Array.isArray(body.covers)) setCovers(g, arrange(g.covers, list(body.covers, COVER_MAX), places));
+    if (Array.isArray(body.scheduleImages)) g.scheduleImages = arrange(g.scheduleImages, list(body.scheduleImages, SCHEDULE_IMAGE_MAX), place);
+    if (g.sharePicture && body.sharePicture?.id === g.sharePicture.id) Object.assign(g.sharePicture, place(body.sharePicture, COVER_START));
     // `photos` carries order, caption and album. Photos it does not mention
     // (e.g. uploaded from another tab meanwhile) are kept, at the end.
     const byId = new Map(g.photos.map((p) => [p.id, p]));
@@ -710,6 +746,8 @@ admin.patch("/galleries/:id", handle(async (req, res) => {
   });
   if (saved) {
     await Promise.all(unusedPhotos.map((photo) => fs.rm(path.join(galleryDir(saved.id), contactFile(photo)), { force: true })));
+    // Fetched now, so the first guest does not wait for it.
+    weddingWeather(saved).catch((err) => console.warn("[weather]", err.message));
   }
   sendGallery(res, saved);
 }));
@@ -878,11 +916,67 @@ admin.post("/galleries/:id/cover/from-photo", handle(async (req, res) => {
   }, { first: true }));
 }));
 
-// The CMS cuts the link preview from the first cover picture; `cut` says from which.
+// ── Admin: pictures under the schedule ───────────────────────
+
+admin.post("/galleries/:id/schedule-images", withUpload(["picture"], async (req, res, { picture: file }) => {
+  await requireJpeg(file);
+  sendGallery(res, await updateGallery(req.params.id, async (g) => {
+    if (g.scheduleImages.length >= SCHEDULE_IMAGE_MAX) throw new HttpError(400, `Up to ${SCHEDULE_IMAGE_MAX} pictures fit under the schedule. Remove one first.`);
+    const picture = { id: `schedule-${newId()}`, ...COVER_START };
+    await fs.rename(file.path, path.join(galleryDir(g.id), pictureFile(picture)));
+    g.scheduleImages.push(picture);
+  }));
+}));
+
+admin.delete("/galleries/:id/schedule-images/:pictureId", handle(async (req, res) => {
+  let removed;
+  const saved = await updateGallery(req.params.id, (g) => {
+    removed = g.scheduleImages.find((p) => p.id === req.params.pictureId);
+    g.scheduleImages = g.scheduleImages.filter((p) => p !== removed);
+  });
+  if (saved && removed) await fs.rm(path.join(galleryDir(saved.id), pictureFile(removed)), { force: true });
+  sendGallery(res, saved);
+}));
+
+// ── Admin: link preview ──────────────────────────────────────
+
+/** Use another picture for link previews. `write` puts it in place; null goes back to the cover. */
+async function setSharePicture(id, write) {
+  let before;
+  const saved = await updateGallery(id, async (g) => {
+    before = g.sharePicture;
+    g.sharePicture = null;
+    if (!write) return;
+    const picture = { id: `share-${newId()}`, ...COVER_START };
+    Object.assign(picture, await write(path.join(galleryDir(g.id), pictureFile(picture)), g));
+    g.sharePicture = picture;
+  });
+  if (saved && before) await fs.rm(path.join(galleryDir(saved.id), pictureFile(before)), { force: true });
+  return saved;
+}
+
+admin.post("/galleries/:id/share-source", withUpload(["picture"], async (req, res, { picture }) => {
+  await requireJpeg(picture);
+  sendGallery(res, await setSharePicture(req.params.id, async (target) => { await fs.rename(picture.path, target); }));
+}));
+
+// A copy, so the link keeps its picture when the cover changes later.
+admin.post("/galleries/:id/share-source/from-cover", handle(async (req, res) => {
+  sendGallery(res, await setSharePicture(req.params.id, async (target, g) => {
+    const cover = g.covers.find((c) => c.id === req.body?.coverId && !c.ext);
+    if (!cover) throw new HttpError(404, "Picture not found");
+    await fs.copyFile(path.join(galleryDir(g.id), coverFile(cover)), target);
+    return { from: cover.id, x: cover.x, y: cover.y, zoom: cover.zoom };
+  }));
+}));
+
+admin.delete("/galleries/:id/share-source", handle(async (req, res) => sendGallery(res, await setSharePicture(req.params.id))));
+
+// The CMS cuts the link preview from the chosen picture; `cut` says from which.
 admin.post("/galleries/:id/share-picture", withUpload(["picture"], async (req, res, { picture }) => {
   await requireJpeg(picture);
   sendGallery(res, await updateGallery(req.params.id, async (g) => {
-    if (req.body.cut !== shareCut(g)) throw new HttpError(409, "The cover has changed meanwhile");
+    if (req.body.cut !== shareCut(g)) throw new HttpError(409, "The picture has changed meanwhile");
     await fs.rename(picture.path, path.join(galleryDir(g.id), SHARE_FILE));
     g.shareCut = req.body.cut;
   }));

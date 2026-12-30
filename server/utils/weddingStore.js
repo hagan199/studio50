@@ -40,6 +40,10 @@ const ADDED_FIELDS = {
   shareTitle: "",
   shareText: "",
   shareCut: "",
+  sharePicture: null, // chosen for link previews; without it, the first cover picture
+  scheduleImages: [], // up to three, under the schedule
+  showWeather: true,
+  weatherPlace: "", // empty: the town named in the addresses
 };
 
 /** Where a new cover picture starts: a little above the middle, for the faces. */

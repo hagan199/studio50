@@ -12,8 +12,8 @@ const sizeOf = (el) => [el?.naturalWidth || el?.videoWidth || 0, el?.naturalHeig
 
 const NUDGES = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -2], ArrowDown: [0, 2] };
 
-/** Drag and zoom one picture inside a frame shaped like the real cover. */
-function Positioner({ slide, device, title, start, onChange }) {
+/** Drag and zoom one picture in a frame shaped like the cover, or like `ratio`. */
+export function Positioner({ slide, device = 'computer', title, ratio, start, onChange }) {
   const frame = useRef(null);
   const image = useRef(null);
   const drag = useRef(null);
@@ -48,7 +48,8 @@ function Positioner({ slide, device, title, start, onChange }) {
     <div className={`cover-editor__stage cover-editor__stage--${device}`}>
       <div
         ref={frame}
-        className="cover-editor__frame"
+        className={`cover-editor__frame${title ? '' : ' is-plain'}`}
+        style={ratio && { aspectRatio: ratio }}
         tabIndex={0}
         role="group"
         aria-label="Picture position. Drag the picture, or use the arrow keys."
@@ -63,8 +64,8 @@ function Positioner({ slide, device, title, start, onChange }) {
           slide={slide}
           style={{ objectPosition: `${x}% ${y}%`, transformOrigin: `${x}% ${y}%`, transform: `scale(${zoom})` }}
         />
-        <span className="cover-editor__menu" aria-hidden="true">Menu</span>
-        <span className="cover-editor__title" aria-hidden="true">{title}</span>
+        {title && <span className="cover-editor__menu" aria-hidden="true">Menu</span>}
+        {title && <span className="cover-editor__title" aria-hidden="true">{title}</span>}
       </div>
       <div className="cover-editor__zoom">
         <label>
@@ -81,8 +82,9 @@ function Positioner({ slide, device, title, start, onChange }) {
 /**
  * The pictures and videos of a cover: add, order, remove and position them.
  * `onUpload(files)` and `onRemove(slide)` decide where the files live.
+ * With a `ratio` it holds plain pictures, placed the same on every screen.
  */
-export default function CoverEditor({ slides, onChange, onUpload, onRemove, busy, error, accept, title, start }) {
+export default function CoverEditor({ slides, onChange, onUpload, onRemove, busy, error, accept, title, start, ratio, max = MAX_SLIDES }) {
   const [selected, setSelected] = useState('');
   const [device, setDevice] = useState('computer');
   const input = useRef(null);
@@ -106,21 +108,21 @@ export default function CoverEditor({ slides, onChange, onUpload, onRemove, busy
               <div className="cover-editor__actions">
                 <button type="button" className="admin-btn admin-btn--sm" disabled={i === 0} aria-label={`Move slide ${i + 1} earlier`} onClick={() => onChange(moveItem(slides, i, -1))}>←</button>
                 <button type="button" className="admin-btn admin-btn--sm" disabled={i === slides.length - 1} aria-label={`Move slide ${i + 1} later`} onClick={() => onChange(moveItem(slides, i, 1))}>→</button>
-                <button type="button" className="admin-btn admin-btn--sm admin-btn--danger" disabled={Boolean(busy)} aria-label={`Remove slide ${i + 1}`} onClick={() => window.confirm(`Remove this cover ${s.video ? 'video' : 'picture'}?`) && onRemove(s)}>Remove</button>
+                <button type="button" className="admin-btn admin-btn--sm admin-btn--danger" disabled={Boolean(busy)} aria-label={`Remove slide ${i + 1}`} onClick={() => window.confirm(`Remove this ${ratio ? '' : 'cover '}${s.video ? 'video' : 'picture'}?`) && onRemove(s)}>Remove</button>
               </div>
             </li>
           ))}
         </ul>
       )}
       <div className="wed-admin-actions">
-        <button type="button" className="admin-btn admin-btn--secondary" disabled={Boolean(busy) || slides.length >= MAX_SLIDES} onClick={() => input.current?.click()}>
-          {busy || '+ Add pictures or videos'}
+        <button type="button" className="admin-btn admin-btn--secondary" disabled={Boolean(busy) || slides.length >= max} onClick={() => input.current?.click()}>
+          {busy || (ratio ? '+ Add pictures' : '+ Add pictures or videos')}
         </button>
       </div>
-      <p className="admin-field__hint">Up to {MAX_SLIDES}. Videos play without sound: short MP4 clips of under 30 seconds load fastest, above all on phones.</p>
+      <p className="admin-field__hint">Up to {max}.{!ratio && ' Videos play without sound: short MP4 clips of under 30 seconds load fastest, above all on phones.'}</p>
       {error && <div className="admin-alert admin-alert--error">{error}</div>}
       <input ref={input} type="file" accept={accept} multiple hidden onChange={(e) => {
-        const files = [...e.target.files].slice(0, MAX_SLIDES - slides.length);
+        const files = [...e.target.files].slice(0, max - slides.length);
         e.target.value = '';
         if (files.length) onUpload(files);
       }} />
@@ -128,16 +130,16 @@ export default function CoverEditor({ slides, onChange, onUpload, onRemove, busy
         <div className="cover-editor__position">
           <div className="cover-editor__head">
             <strong>Position {slide.video ? 'video' : 'picture'} {slides.indexOf(slide) + 1}</strong>
-            <div className="cover-editor__devices" role="group" aria-label="Screen">
+            {!ratio && <div className="cover-editor__devices" role="group" aria-label="Screen">
               {DEVICES.map(([key, name]) => (
                 <button key={key} type="button" className={`rich-text__btn${device === key ? ' is-on' : ''}`} aria-pressed={device === key} onClick={() => setDevice(key)}>{name}</button>
               ))}
-            </div>
+            </div>}
           </div>
           <p className="grad-admin-note">
-            Drag the {slide.video ? 'video' : 'picture'} to choose what shows, and zoom in to move it further. {device === 'phone' ? 'This is only for phones.' : 'Phones use this too, until you set them separately.'}
+            Drag the {slide.video ? 'video' : 'picture'} to choose what shows, and zoom in to move it further. {!ratio && (device === 'phone' ? 'This is only for phones.' : 'Phones use this too, until you set them separately.')}
           </p>
-          <Positioner key={`${slide.id}-${device}`} slide={slide} device={device} title={title} start={start} onChange={setPlace} />
+          <Positioner key={`${slide.id}-${device}`} slide={slide} device={device} title={title} ratio={ratio} start={start} onChange={setPlace} />
         </div>
       )}
     </div>

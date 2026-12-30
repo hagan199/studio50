@@ -2365,3 +2365,16 @@ input.admin-field__input[type="time"] { color-scheme: dark; }
 .wed-admin-share__words strong { font-size: 0.95rem; }
 .wed-admin-share__words p { display: -webkit-box; overflow: hidden; margin: 4px 0 6px; color: #aebac1; font-size: 0.84rem; line-height: 1.4; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .wed-admin-share__words small { color: #8696a0; font-size: 0.78rem; overflow-wrap: anywhere; }
+
+/* Choosing the picture for a couple's link */
+.wed-admin-picks { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+.wed-admin-pick { width: 132px; padding: 5px; border: 2px solid transparent; border-radius: 10px; background: #161616; color: #ccc; font: inherit; font-size: 0.78rem; cursor: pointer; }
+.wed-admin-pick.is-selected { border-color: var(--color-accent, #d4a843); color: #fff; }
+.wed-admin-pick:focus-visible { outline: 2px solid var(--color-accent, #d4a843); outline-offset: 2px; }
+.wed-admin-pick :is(img, .wed-admin-pick__none) { display: block; width: 100%; aspect-ratio: 1200 / 630; margin-bottom: 5px; border-radius: 6px; background: #0d0d0d; object-fit: cover; object-position: var(--x, 50%) var(--y, 50%); }
+
+/* A frame for a picture without the cover's menu and names over it */
+.cover-editor__frame.is-plain::after { content: none; }
+.cover-editor__stage:has(.is-plain) { max-width: 420px; }
+
+@media (max-width: 767px) { .wed-admin-pick { width: calc(50% - 5px); } }

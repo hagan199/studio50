@@ -9,11 +9,13 @@ import InlineText from '../ui/InlineText';
 import LoveStory from './LoveStory';
 import PasswordForm from './PasswordForm';
 import { ComingSoon, WeddingSchedule } from './WeddingEvent';
+import SchedulePictures from './SchedulePictures';
 import WeddingCountdown from './WeddingCountdown';
 import WeddingHero from './WeddingHero';
 import WeddingNav from './WeddingNav';
 import WeddingRsvp from './WeddingRsvp';
 import WeddingVideos from './WeddingVideos';
+import WeddingWeather from './WeddingWeather';
 
 const ALL = '__all__';
 
@@ -106,7 +108,11 @@ export default function GalleryView({ slug, view, wedding, onDownload, onImageEr
           ? <LoveStory label={names} heading={sectionHeading(wedding, 'story')} text={wedding.story} />
           : <ComingSoon label={names} heading={sectionHeading(wedding, 'story')} text="Our story is on its way. Please check back soon." />}
       </div>
-      <div id="part-schedule" data-part="schedule" className="wed-part"><WeddingSchedule wedding={wedding} /></div>
+      <div id="part-schedule" data-part="schedule" className="wed-part">
+        <WeddingSchedule wedding={wedding} />
+        <SchedulePictures pictures={wedding.scheduleImages} onImageError={onImageError} />
+        <WeddingWeather slug={slug} wedding={wedding} preview={preview} />
+      </div>
       <div id="part-rsvp" data-part="rsvp" className="wed-part"><WeddingRsvp wedding={wedding} preview={preview} onImageError={onImageError} /></div>
       {/* The films lead into the photographs; the menu goes to the photographs. */}
       <div data-part="photos"><WeddingVideos wedding={wedding} onDownload={onDownload} onExpired={onImageError} /></div>
