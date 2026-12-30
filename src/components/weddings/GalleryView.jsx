@@ -103,7 +103,7 @@ export default function GalleryView({ slug, view, wedding, onDownload, onImageEr
       <WeddingCountdown wedding={wedding} />
       <div id="part-story" data-part="story" className="wed-part">
         {wedding.story.trim()
-          ? <LoveStory label={names} heading={sectionHeading(wedding, 'story')} text={wedding.story} />
+          ? <LoveStory bigInitial label={names} heading={sectionHeading(wedding, 'story')} text={wedding.story} />
           : <ComingSoon label={names} heading={sectionHeading(wedding, 'story')} text="Our story is on its way. Please check back soon." />}
       </div>
       <div id="part-schedule" data-part="schedule" className="wed-part"><WeddingSchedule wedding={wedding} /></div>
