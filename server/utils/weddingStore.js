@@ -31,6 +31,7 @@ const ADDED_FIELDS = {
   rsvpNote: "",
   colors: {},
   showCountdown: true,
+  showDetails: false, // "Good to Know" under the schedule
   startTime: "",
   endTime: "",
   bold: {},

@@ -2303,12 +2303,12 @@ input.admin-field__input[type="time"] { color-scheme: dark; }
   justify-content: center;
   gap: 8px;
   min-height: 42px;
-  padding: 8px 12px;
+  padding: 8px 6px;
   border: 0;
   border-radius: 8px;
   background: none;
   color: #b5b5b5;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   font-weight: 600;
   line-height: 1.2;
   font-family: inherit;
@@ -2353,7 +2353,6 @@ input.admin-field__input[type="time"] { color-scheme: dark; }
 /* All five stay in view on small screens, two in a row, instead of scrolling away sideways. */
 @media (max-width: 991px) {
   .wed-tabs { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .wed-tabs__tab:last-child { grid-column: 1 / -1; }
   .wed-tab :is(.admin-section, .admin-field, .admin-item-card),
   .wed-tab__intro { scroll-margin-top: 84px; }
 }

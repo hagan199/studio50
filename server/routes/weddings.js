@@ -168,6 +168,7 @@ const teaser = (g, audience = "public") => ({
   covers: g.covers.map((c) => coverView(g, c, audience)),
   colors: g.colors,
   showCountdown: g.showCountdown,
+  showDetails: g.showDetails,
   bold: g.bold,
 });
 
@@ -259,6 +260,7 @@ const adminView = (g) => ({
   intro: g.intro,
   colors: g.colors,
   showCountdown: g.showCountdown,
+  showDetails: g.showDetails,
   bold: g.bold,
   covers: g.covers.map((c) => coverView(g, c, "admin")),
   collections: g.collections,
@@ -623,6 +625,7 @@ admin.patch("/galleries/:id", handle(async (req, res) => {
   if (typeof body.startTime === "string") fields.startTime = clock(body.startTime);
   if (typeof body.endTime === "string") fields.endTime = clock(body.endTime);
   if (typeof body.showCountdown === "boolean") fields.showCountdown = body.showCountdown;
+  if (typeof body.showDetails === "boolean") fields.showDetails = body.showDetails;
   if (typeof body.rsvpNote === "string") fields.rsvpNote = str(body.rsvpNote, 1000);
   if (Array.isArray(body.contacts)) {
     fields.contacts = list(body.contacts, 20).map((c) => ({

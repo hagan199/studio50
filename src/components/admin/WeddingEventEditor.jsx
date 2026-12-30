@@ -12,7 +12,7 @@ const emptyEvent = (last) => ({
   venue: '', address: '', mapUrl: '', dressCode: '', description: '',
 });
 
-/** The day's schedule, then the address, dress code and directions, as on the page. */
+/** The day's schedule, then the optional "Good to Know" below it. */
 export default function WeddingEventEditor({ draft, onChange, onOpenTab }) {
   const { events } = draft;
   const patchEvent = (id, changes) => onChange({ events: events.map((e) => (e.id === id ? { ...e, ...changes } : e)) });
@@ -48,12 +48,15 @@ export default function WeddingEventEditor({ draft, onChange, onOpenTab }) {
         <button type="button" className="admin-btn admin-btn--secondary" onClick={() => onChange({ events: [...events, emptyEvent(events.at(-1))] })}>+ Add event</button>
       </Section>
 
-      <Section title="Address, Dress Code & Directions" defaultOpen>
-        <p className="grad-admin-note">Shown below the events. The wedding date, time and venue name are in <TabLink to="" onOpen={onOpenTab} />.</p>
+      <Section title="Good to Know (address, map and directions)">
+        <label className="admin-checkbox">
+          <input type="checkbox" checked={draft.showDetails} onChange={(ev) => onChange({ showDetails: ev.target.checked })} />
+          Show “Good to Know” under the schedule
+        </label>
+        <p className="grad-admin-note">{draft.showDetails ? 'Guests see the venue, dress code, directions and extra cards below the events.' : 'Not on the page. What you type here is kept, but guests do not see it.'} The date, time, venue name and dress code are in <TabLink to="" onOpen={onOpenTab} />.</p>
         <HeadingField name="details" draft={draft} onChange={onChange} />
         <Field label="Venue address"><Input value={draft.address} onChange={(v) => onChange({ address: v })} placeholder="e.g. Roman Hill, Kumasi" /></Field>
         <Field label="Map link" hint={MAP_HINT}><Input value={draft.mapUrl} onChange={(v) => onChange({ mapUrl: v })} placeholder="https://maps.app.goo.gl/…" /></Field>
-        <Field label="Dress code"><Area value={draft.dressCode} onChange={(v) => onChange({ dressCode: v })} placeholder="e.g. Strictly formal. Colours: emerald and gold." /></Field>
         <Field label="Directions" hint={FORMAT_HINT}><Area rows={4} value={draft.directions} onChange={(v) => onChange({ directions: v })} placeholder="Landmarks, parking, transport…" /></Field>
       </Section>
     </>

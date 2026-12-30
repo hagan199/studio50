@@ -45,6 +45,7 @@ const toDraft = (g) => ({
   contacts: g.contacts,
   colors: g.colors,
   showCountdown: g.showCountdown,
+  showDetails: g.showDetails,
   collections: g.collections,
   photos: g.photos,
 });
@@ -309,10 +310,11 @@ export default function WeddingGalleryEditor({ id, initialPassword = '', onBack 
   };
   // Marked in the menu, so it is clear what guests would find missing.
   const empty = {
-    '': !draft.covers.length && !draft.intro.trim() && !draft.photos.length && !draft.videos.length,
+    '': !draft.covers.length && !draft.intro.trim(),
     story: !draft.story.trim(),
+    schedule: !draft.events.length,
     rsvp: !draft.contacts.length,
-    schedule: !draft.events.length && !draft.details.length && ![draft.address, draft.mapUrl, draft.dressCode, draft.directions].some((x) => x.trim()),
+    photos: !draft.photos.length && !draft.videos.length,
   };
 
   const boldButton = (key, name) => <BoldToggle name={name} on={Boolean(draft.bold[key])} onChange={(on) => set({ bold: { ...draft.bold, [key]: on } })} />;
@@ -362,18 +364,66 @@ export default function WeddingGalleryEditor({ id, initialPassword = '', onBack 
               </div>
             </Field>
             <Field label="Venue"><div className="wed-admin-when__row"><Input value={draft.venue} onChange={(v) => set({ venue: v })} placeholder="e.g. St. Peter’s Cathedral Basilica" />{boldButton('venue', 'venue')}</div></Field>
-            <Field label="Town or area" hint="Shown beside the date on the cover."><Input value={draft.location} onChange={(v) => set({ location: v })} placeholder="e.g. Kumasi, Ghana" /></Field>
+            <Field label="Town or area" hint="Shown after the venue on the cover."><Input value={draft.location} onChange={(v) => set({ location: v })} placeholder="e.g. Kumasi, Ghana" /></Field>
           </div>
           <p className="grad-admin-note">Press <b>B</b> to show the date, time or venue in bold on the page.</p>
+          <Field label="Dress code (optional)" hint="Shown on the cover, below the venue."><Area value={draft.dressCode} onChange={(v) => set({ dressCode: v })} placeholder="e.g. Strictly formal. Colours: emerald and gold." /></Field>
           <Field label="Hashtag (optional)"><Input value={draft.hashtag} onChange={(v) => set({ hashtag: v })} placeholder="#AbenaAndSamuel2026" /></Field>
           <label className="admin-checkbox">
             <input type="checkbox" checked={draft.showCountdown} onChange={(e) => set({ showCountdown: e.target.checked })} />
             Show the countdown under the cover image
           </label>
           <p className="grad-admin-note">It counts to the start time above. Without one, it uses the first event on the wedding date, or the start of that day. After the wedding it says “Happily married since”.</p>
-          <p className="grad-admin-note">The dress code shows on the cover too. You write it in <TabLink to="schedule" onOpen={openTab} />.</p>
         </Section>
 
+      </TabPanel>
+
+      <TabPanel tab="story" active={tab} slug={gallery.slug} onOpen={openTab}>
+        <Section title="Their Story" defaultOpen>
+          <HeadingField name="story" draft={draft} onChange={set} />
+          <Field label="Their story / description" hint="Leave an empty line between paragraphs. Select words, then press B to make them bold.">
+            <Area rows={8} limit={8000} value={draft.story} onChange={(v) => set({ story: v })} />
+          </Field>
+        </Section>
+      </TabPanel>
+
+      <TabPanel tab="schedule" active={tab} slug={gallery.slug} onOpen={openTab}>
+        <WeddingEventEditor draft={draft} onChange={set} onOpenTab={openTab} />
+
+        <Section title="Good to Know — Extra Cards" count={draft.details.length}>
+          <p className="grad-admin-note">Optional cards for anything else, e.g. accommodation, gifts or livestream. They show in “Good to Know”, when it is ticked above.</p>
+          {draft.details.map((d, i) => (
+            <div key={d.id} className="admin-item-card">
+              <div className="admin-item-card__header">
+                <span className="admin-item-card__title">{d.title || `Card ${i + 1}`}</span>
+                <button type="button" className="admin-btn admin-btn--sm admin-btn--danger" onClick={() => removeItem('details', i)}>Remove</button>
+              </div>
+              <Field label="Title"><Input value={d.title} onChange={(v) => patchItem('details', i, { title: v })} placeholder="e.g. Where to Stay" /></Field>
+              <Field label="Text"><Area value={d.text} onChange={(v) => patchItem('details', i, { text: v })} /></Field>
+              <div className="admin-grid-2">
+                <Field label="Link text"><Input value={d.linkLabel} onChange={(v) => patchItem('details', i, { linkLabel: v })} placeholder="e.g. Directions" /></Field>
+                <Field label="Link"><Input value={d.linkUrl} onChange={(v) => patchItem('details', i, { linkUrl: v })} placeholder="https://maps.app.goo.gl/…" /></Field>
+              </div>
+            </div>
+          ))}
+          <button type="button" className="admin-btn admin-btn--secondary" onClick={() => set({ details: [...draft.details, { id: newId('detail'), title: '', text: '', linkLabel: '', linkUrl: '' }] })}>+ Add card</button>
+        </Section>
+      </TabPanel>
+
+      <TabPanel tab="rsvp" active={tab} slug={gallery.slug} onOpen={openTab}>
+        <WeddingContactsEditor
+          galleryId={id}
+          draft={draft}
+          onChange={set}
+          onPatchContact={(contactId, changes) => {
+            setDraft((prev) => ({ ...prev, contacts: prev.contacts.map((c) => (c.id === contactId ? { ...c, ...changes } : c)) }));
+            setDirty(true);
+          }}
+          onUploadingChange={setUploading}
+        />
+      </TabPanel>
+
+      <TabPanel tab="photos" active={tab} slug={gallery.slug} onOpen={openTab}>
         <Section title="Videos" count={draft.videos.length} defaultOpen>
           <HeadingField name="videos" draft={draft} onChange={set} />
           <WeddingVideoManager
@@ -412,51 +462,6 @@ export default function WeddingGalleryEditor({ id, initialPassword = '', onBack 
             onUploadingChange={setUploading}
             busy={busy}
           />
-        </Section>
-      </TabPanel>
-
-      <TabPanel tab="story" active={tab} slug={gallery.slug} onOpen={openTab}>
-        <Section title="Their Story" defaultOpen>
-          <HeadingField name="story" draft={draft} onChange={set} />
-          <Field label="Their story / description" hint="Leave an empty line between paragraphs. Select words, then press B to make them bold.">
-            <Area rows={8} limit={8000} value={draft.story} onChange={(v) => set({ story: v })} />
-          </Field>
-        </Section>
-      </TabPanel>
-
-      <TabPanel tab="rsvp" active={tab} slug={gallery.slug} onOpen={openTab}>
-        <WeddingContactsEditor
-          galleryId={id}
-          draft={draft}
-          onChange={set}
-          onPatchContact={(contactId, changes) => {
-            setDraft((prev) => ({ ...prev, contacts: prev.contacts.map((c) => (c.id === contactId ? { ...c, ...changes } : c)) }));
-            setDirty(true);
-          }}
-          onUploadingChange={setUploading}
-        />
-      </TabPanel>
-
-      <TabPanel tab="schedule" active={tab} slug={gallery.slug} onOpen={openTab}>
-        <WeddingEventEditor draft={draft} onChange={set} onOpenTab={openTab} />
-
-        <Section title="More Details" count={draft.details.length}>
-          <p className="grad-admin-note">Optional cards for anything else, e.g. accommodation, gifts, contacts or livestream.</p>
-          {draft.details.map((d, i) => (
-            <div key={d.id} className="admin-item-card">
-              <div className="admin-item-card__header">
-                <span className="admin-item-card__title">{d.title || `Card ${i + 1}`}</span>
-                <button type="button" className="admin-btn admin-btn--sm admin-btn--danger" onClick={() => removeItem('details', i)}>Remove</button>
-              </div>
-              <Field label="Title"><Input value={d.title} onChange={(v) => patchItem('details', i, { title: v })} placeholder="e.g. Where to Stay" /></Field>
-              <Field label="Text"><Area value={d.text} onChange={(v) => patchItem('details', i, { text: v })} /></Field>
-              <div className="admin-grid-2">
-                <Field label="Link text"><Input value={d.linkLabel} onChange={(v) => patchItem('details', i, { linkLabel: v })} placeholder="e.g. Directions" /></Field>
-                <Field label="Link"><Input value={d.linkUrl} onChange={(v) => patchItem('details', i, { linkUrl: v })} placeholder="https://maps.app.goo.gl/…" /></Field>
-              </div>
-            </div>
-          ))}
-          <button type="button" className="admin-btn admin-btn--secondary" onClick={() => set({ details: [...draft.details, { id: newId('detail'), title: '', text: '', linkLabel: '', linkUrl: '' }] })}>+ Add card</button>
         </Section>
       </TabPanel>
 

@@ -13,8 +13,8 @@ export function formatWeddingDate(date, options = {}) {
 
 export const galleryPath = (slug) => `/weddings/${slug}`;
 
-/** The parts of a couple's page: [address, name in their menu]. */
-export const VIEWS = [['', 'Welcome'], ['story', 'Our Love Story'], ['rsvp', 'RSVP'], ['schedule', 'Schedule']];
+/** The parts of a couple's page, from top to bottom: [address, name in their menu]. */
+export const VIEWS = [['', 'Welcome'], ['story', 'Our Love Story'], ['schedule', 'Schedule'], ['rsvp', 'RSVP'], ['photos', 'Photographs']];
 export const viewPath = (slug, view) => galleryPath(slug) + (view ? `/${view}` : '');
 
 /** "14:30" -> "2:30 PM" */

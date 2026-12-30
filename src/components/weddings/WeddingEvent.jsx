@@ -8,11 +8,11 @@ function MapLink({ place, children = 'Get directions' }) {
   return href ? <a href={href} className="wed-detail__link" target="_blank" rel="noopener noreferrer">{children} ↗</a> : null;
 }
 
-/** The programme, one block per day in time order, then what guests need to know. */
+/** The programme, one block per day in time order, then "Good to Know" if the studio shows it. */
 export function WeddingSchedule({ wedding }) {
   const days = scheduleDays(wedding);
   const heading = sectionHeading(wedding, 'schedule');
-  const cards = detailCards(wedding, days);
+  const cards = wedding.showDetails ? detailCards(wedding, days) : [];
   if (!days.length && !cards.length) return <ComingSoon label="Schedule" heading={heading} text="The order of events is on its way. Please check back soon." />;
   return (
     <section className="grad-section wed-schedule" id="wedding-schedule">

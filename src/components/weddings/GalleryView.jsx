@@ -3,14 +3,14 @@ import useScrollAnimation from '../../hooks/useScrollAnimation';
 import GradSectionHeader from '../graduation/GradSectionHeader';
 import Lightbox from '../graduation/Lightbox';
 import { DownloadIcon } from '../graduation/icons';
-import { coupleNames, dayTimes, sectionHeading } from '../../utils/weddings';
+import { coupleNames, dayTimes, formatWeddingDate, sectionHeading } from '../../utils/weddings';
 import { formatBytes } from '../../utils/imageUpload';
 import InlineText from '../ui/InlineText';
 import LoveStory from './LoveStory';
 import PasswordForm from './PasswordForm';
 import { ComingSoon, WeddingSchedule } from './WeddingEvent';
 import WeddingCountdown from './WeddingCountdown';
-import WeddingHero, { DateText } from './WeddingHero';
+import WeddingHero from './WeddingHero';
 import WeddingNav from './WeddingNav';
 import WeddingRsvp from './WeddingRsvp';
 import WeddingVideos from './WeddingVideos';
@@ -20,8 +20,8 @@ const ALL = '__all__';
 const formatSize = (bytes) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : formatBytes(bytes));
 
 /**
- * A couple's page: the cover, their own menu, and the part chosen in it.
- * Welcome holds the countdown, films and photographs.
+ * A couple's page: the cover, their own menu, then every part of it in the
+ * menu's order. Pressing a name in the menu scrolls to that part.
  * Visitors without the password see what the studio made public; `unlocked`
  * adds the rest, including downloads.
  */
@@ -31,7 +31,7 @@ export default function GalleryView({ slug, view, wedding, onDownload, onImageEr
   const { photos, collections, downloadParts, unlocked, mediaLocked } = wedding;
   // View links are renewed while the page is open; only animate on first show
   // and when the password reveals more.
-  const ref = useScrollAnimation([unlocked, view]);
+  const ref = useScrollAnimation([unlocked]);
 
   const usedCollections = useMemo(() => {
     const used = new Set(photos.map((p) => p.collectionId));
@@ -51,18 +51,23 @@ export default function GalleryView({ slug, view, wedding, onDownload, onImageEr
   if (mediaLocked) description = 'The photographs and films are private to the couple and their guests.';
   else if (photos.length) description = unlocked ? `${count}, ready to view and download in full resolution.` : count;
 
-  // The essentials, on the cover itself; the full details are further down.
-  const facts = [
+  // The essentials, on the cover itself: when and where, then the rest.
+  const shown = (list) => list.filter(([, fact]) => fact);
+  const facts = shown([
+    ['date', formatWeddingDate(wedding.date)],
     ['time', dayTimes(wedding)],
     ['venue', wedding.venue !== wedding.location && wedding.venue],
+    ['location', wedding.location],
+  ]);
+  const extras = shown([
     ['dress', wedding.dressCode && <>Dress code: <InlineText text={wedding.dressCode} /></>],
     ['hashtag', wedding.hashtag],
-  ].filter(([, fact]) => fact);
-  // A shared link to one part opens there; the cover stays above it.
+  ]);
+  // A shared link to one part opens the page there.
   const content = useRef(null);
   const show = (key, behavior = 'smooth') => {
     if (!key) window.scrollTo({ top: 0, behavior });
-    else content.current.scrollIntoView({ block: 'start', behavior });
+    else content.current.querySelector(`#part-${key}`).scrollIntoView({ block: 'start', behavior });
   };
   useEffect(() => {
     if (!view) return undefined;
@@ -83,31 +88,29 @@ export default function GalleryView({ slug, view, wedding, onDownload, onImageEr
       <WeddingHero
         couple
         hero={{
-          label: (wedding.date || wedding.location) && (
-            <><DateText wedding={wedding} />{wedding.date && wedding.location && ' · '}{wedding.location}</>
-          ),
           headline: names,
           subheadline: wedding.intro,
           slides: wedding.covers,
           imageUrl: photos[0]?.previewUrl,
         }}
       >
-        {facts.length > 0 && <ul className="wed-facts">{facts.map(([key, fact]) => <li key={key} className={wedding.bold?.[key] ? 'is-bold' : undefined}>{fact}</li>)}</ul>}
+        {facts.length > 0 && <ul className="wed-facts wed-facts--main">{facts.map(([key, fact]) => <li key={key} className={wedding.bold?.[key] ? 'is-bold' : undefined}>{fact}</li>)}</ul>}
+        {extras.length > 0 && <ul className="wed-facts">{extras.map(([key, fact]) => <li key={key}>{fact}</li>)}</ul>}
       </WeddingHero>
-      <WeddingNav slug={slug} view={view} onSelect={show} />
+      <WeddingNav slug={slug} onSelect={show} />
 
-      <div ref={content} className="wed-view__top" />
-      <div key={view} ref={ref} className="wed-view">
-      {view === 'story' && (wedding.story.trim()
-        ? <LoveStory label={names} heading={sectionHeading(wedding, 'story')} text={wedding.story} />
-        : <ComingSoon label={names} heading={sectionHeading(wedding, 'story')} text="Our story is on its way. Please check back soon." />)}
-      {view === 'rsvp' && <WeddingRsvp wedding={wedding} preview={preview} onImageError={onImageError} />}
-      {view === 'schedule' && <WeddingSchedule wedding={wedding} />}
-      {!view && (
-      <>
+      <div ref={(el) => { content.current = el; ref.current = el; }}>
       <WeddingCountdown wedding={wedding} />
-      <WeddingVideos wedding={wedding} onDownload={onDownload} onExpired={onImageError} />
-
+      <div id="part-story" data-part="story" className="wed-part">
+        {wedding.story.trim()
+          ? <LoveStory label={names} heading={sectionHeading(wedding, 'story')} text={wedding.story} />
+          : <ComingSoon label={names} heading={sectionHeading(wedding, 'story')} text="Our story is on its way. Please check back soon." />}
+      </div>
+      <div id="part-schedule" data-part="schedule" className="wed-part"><WeddingSchedule wedding={wedding} /></div>
+      <div id="part-rsvp" data-part="rsvp" className="wed-part"><WeddingRsvp wedding={wedding} preview={preview} onImageError={onImageError} /></div>
+      {/* The films lead into the photographs; the menu goes to the photographs. */}
+      <div data-part="photos"><WeddingVideos wedding={wedding} onDownload={onDownload} onExpired={onImageError} /></div>
+      <div id="part-photos" data-part="photos" className="wed-part">
       <section className="grad-section grad-photos" id="wedding-photos">
         <div className="grad-container">
           <GradSectionHeader
@@ -183,8 +186,7 @@ export default function GalleryView({ slug, view, wedding, onDownload, onImageEr
           )}
         </div>
       </section>
-      </>
-      )}
+      </div>
       </div>
 
       <Lightbox

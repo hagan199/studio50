@@ -1,11 +1,12 @@
 import { VIEWS, viewPath } from '../../utils/weddings';
 
-/** What each tab holds. The first four are the couple's own menu, in its order. */
+/** What each tab holds. All but the last are the couple's own menu, in its order. */
 const INTROS = {
-  '': 'What guests see first: the names and cover, the welcome message, date and venue, then the videos and photographs.',
+  '': 'What guests see first: the names and cover, the welcome message, date, time, venue and countdown.',
   story: 'What guests read when they press Our Love Story.',
+  photos: 'What guests see when they press Photographs: your videos, albums and pictures.',
   rsvp: 'What guests see when they press RSVP: your message and the people they can reply to.',
-  schedule: 'What guests see when they press Schedule: the events of the day, then the address, dress code and directions.',
+  schedule: 'What guests see when they press Schedule: the events of the day, in time order.',
   settings: 'For you, not guests: the link and password, publishing, who can see the page, and its colours.',
 };
 const TABS = [...VIEWS, ['settings', 'Sharing & Settings']];
