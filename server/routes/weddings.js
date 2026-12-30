@@ -103,7 +103,7 @@ const clock = (v) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v || "") ? v : "");
 //   public:  photos and videos can be viewed as well
 const VISIBILITY = ["private", "details", "public"];
 const visibility = (v) => (VISIBILITY.includes(v) ? v : "private");
-const HEADING_KEYS = ["story", "schedule", "details", "weather", "rsvp", "videos", "photos"];
+const HEADING_KEYS = ["story", "schedule", "details", "rsvp", "videos", "photos"];
 // Each couple's own page colours; an empty one falls back to Studio50's.
 const COLOR_KEYS = ["accent", "dark", "soft"];
 // Which of the one-line details the page shows in bold.

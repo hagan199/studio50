@@ -2,7 +2,7 @@ import api from '../../utils/api';
 import useUploadJob from '../../hooks/useUploadJob';
 import CoverEditor from './CoverEditor';
 import { Section } from './AdminSection';
-import { Field, HeadingField } from './weddingFields';
+import { Field } from './weddingFields';
 import { WEDDING_ACCEPT, uploadCoverFiles, uploadSchedulePicture } from '../../utils/weddingUpload';
 
 const MAX_PICTURES = 3;
@@ -36,7 +36,7 @@ export function SchedulePicturesEditor({ galleryId, pictures, onChange, onStored
 /** The weather shows by itself; the studio can hide it or correct the town. */
 export function WeatherEditor({ draft, found, places, onChange }) {
   const place = draft.weatherPlace || found;
-  let status = `Guests see the weather in ${place}, between the schedule and the RSVP.`;
+  let status = `Guests see the weather in ${place}, in a small box just before the RSVP.`;
   if (!draft.showWeather) status = 'Not on the page.';
   else if (!draft.date) status = 'Add the wedding date in the Welcome tab first.';
   else if (!place) status = 'Not on the page yet: choose the town below.';
@@ -53,7 +53,6 @@ export function WeatherEditor({ draft, found, places, onChange }) {
           {places.map((name) => <option key={name}>{name}</option>)}
         </select>
       </Field>
-      <HeadingField name="weather" draft={draft} onChange={onChange} />
       <p className="grad-admin-note">It updates by itself. Until about nine days before the wedding, it shows what the date is usually like there. Then it shows the forecast, and it leaves the page after the wedding day.</p>
     </Section>
   );

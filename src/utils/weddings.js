@@ -117,7 +117,6 @@ export const DEFAULT_HEADINGS = {
   story: 'Our Love Story',
   schedule: 'Order of Events',
   details: 'Good to Know',
-  weather: 'The Weather on Our Day',
   rsvp: 'Will you celebrate with us?',
   videos: 'Wedding Films',
   photos: 'The Photographs',
