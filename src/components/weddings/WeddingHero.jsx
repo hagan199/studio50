@@ -1,14 +1,22 @@
 import { LongArrowIcon } from '../graduation/icons';
 import FormattedText from '../ui/FormattedText';
+import { heroSlides } from '../../utils/coverSlides';
+import { CoverControls, CoverMedia, useCoverSlides } from './CoverSlides';
+import { formatWeddingDate } from '../../utils/weddings';
 // Same visual language as the homepage hero: overlay, type scale, buttons.
 import '../sections/HeroSection.css';
+import './CoverSlides.css';
+
+/** The wedding date, bold when the studio asked for it. */
+export const DateText = ({ wedding }) => <span className={wedding.bold?.date ? 'is-bold' : undefined}>{formatWeddingDate(wedding.date)}</span>;
 
 /**
- * Still-image hero for the Weddings page and for each couple's gallery.
+ * Slideshow hero for the Weddings page and for each couple's gallery.
  * `couple` is the cover of a couple's own page: centred, low on the picture so
  * their faces stay clear. `children` replaces the default buttons.
  */
 export default function WeddingHero({ hero, couple = false, children }) {
+  const show = useCoverSlides(heroSlides(hero));
   if (!hero) {
     return (
       <section className={`hero wed-hero${couple ? ' wed-hero--couple' : ''}`}>
@@ -19,13 +27,9 @@ export default function WeddingHero({ hero, couple = false, children }) {
   // Long names are set smaller so they don't climb over the couple's faces.
   const long = couple && hero.headline.length > 26 ? ' wed-hero--long' : '';
   return (
-    <section className={`hero wed-hero${couple ? ' wed-hero--couple' : ''}${long}`} aria-label={hero.headline}>
+    <section className={`hero wed-hero${couple ? ' wed-hero--couple' : ''}${long}`} aria-label={hero.headline} {...show.events}>
       <div className="hero__bg">
-        {hero.imageUrl && (
-          <div className="hero__slide active">
-            <img className="hero__slide-img" src={hero.imageUrl} alt="" decoding="async" />
-          </div>
-        )}
+        <CoverMedia show={show} />
         <div className="hero__overlay" />
       </div>
       <div className="hero__inner">
@@ -51,6 +55,7 @@ export default function WeddingHero({ hero, couple = false, children }) {
           )}
         </div>
       </div>
+      <CoverControls show={show} />
     </section>
   );
 }

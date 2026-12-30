@@ -10,6 +10,8 @@ const PAD = 6;
 const GAP = 14;
 const EDGE = 12;
 const TOPBAR = 76;
+/** The same where a couple's tabs stay below the top bar. */
+const TOPBAR_TABS = 150;
 const TALL = 160;
 /** How long a control may take to appear before the step does without it. */
 const GIVE_UP_MS = 1500;
@@ -43,7 +45,7 @@ function placeBubble(t, { w, h }, view) {
 
 /** True when leaving this page would lose edits. */
 const hasUnsaved = (touched) => Boolean(document.querySelector('.admin-save-bar--dirty')) || touched;
-const isTyping = () => Boolean(document.activeElement?.matches('input, textarea, select'));
+const isTyping = () => Boolean(document.activeElement?.matches('input, textarea, select, [contenteditable]'));
 
 /**
  * Runs one walkthrough. Overview steps explain, with the page locked behind
@@ -148,6 +150,7 @@ export default function TourRunner({ run, onSidebar }) {
 
     // On phones the bubble sits below, so tall targets go to the top to leave it room.
     const narrow = window.innerWidth < 640;
+    const barHeight = () => (document.querySelector('.wed-tabs') && window.innerWidth > 991 ? TOPBAR_TABS : TOPBAR);
     const bringIntoView = (smooth) => {
       const fits = el.getBoundingClientRect().height < (narrow ? TALL : window.innerHeight - 280);
       el.scrollIntoView({ block: fits ? 'center' : 'start', behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'instant' });
@@ -192,7 +195,7 @@ export default function TourRunner({ run, onSidebar }) {
         still = 0;
         const r = el.getBoundingClientRect();
         const tall = narrow && r.height > TALL;
-        if (r.top < TOPBAR || r.bottom > window.innerHeight - (tall ? 340 : TOPBAR)) bringIntoView(true);
+        if (r.top < barHeight() || r.bottom > window.innerHeight - (tall ? 340 : TOPBAR)) bringIntoView(true);
       }
       const box = boxOf(el);
       still = same(box, last) ? still + 1 : 0;
@@ -232,7 +235,7 @@ export default function TourRunner({ run, onSidebar }) {
     // Glide between steps, but stick to the target while the page scrolls.
     const timer = setTimeout(() => setSettled(true), 380);
     const field = step.act && step.target?.field && window.matchMedia('(pointer: fine)').matches
-      && targetEl.current?.querySelector('input:not([type="file"]):not([type="checkbox"]), textarea, select');
+      && targetEl.current?.querySelector('input:not([type="file"]):not([type="checkbox"]), textarea, select, [contenteditable]');
     (field || bubble.current?.querySelector('[data-next]'))?.focus({ preventScroll: true });
     return () => clearTimeout(timer);
   }, [showing, step]);

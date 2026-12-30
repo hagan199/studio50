@@ -1,0 +1,63 @@
+/* Cover slideshow: positions come from the CMS (utils/coverSlides.js) */
+.cover-img {
+  object-position: var(--x, 50%) var(--y, 50%);
+  transform-origin: var(--x, 50%) var(--y, 50%);
+  transform: scale(var(--zoom, 1));
+}
+
+.hero__slide.active .cover-img { transform: scale(calc(var(--zoom, 1) * 1.05)); }
+
+.cover-controls {
+  position: absolute;
+  z-index: 3;
+  bottom: 4px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  transform: translateX(-50%);
+}
+
+/* A thin bar, with room around it for a finger */
+.cover-dot {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.cover-dot .hero-bar { display: block; }
+.hero-bar.is-still.active::after { animation: none; width: 100%; }
+
+.cover-pause {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+}
+
+.cover-pause:hover { color: #fff; }
+
+@media screen and (max-width: 767px) {
+  .cover-img {
+    object-position: var(--phone-x, 50%) var(--phone-y, 50%);
+    transform-origin: var(--phone-x, 50%) var(--phone-y, 50%);
+    transform: scale(var(--phone-zoom, 1));
+  }
+
+  .hero__slide.active .cover-img { transform: scale(calc(var(--phone-zoom, 1) * 1.05)); }
+  .cover-dot { padding: 0 3px; }
+  .cover-dot .hero-bar { width: 18px; }
+  .cover-dot .hero-bar.active { width: 30px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-bar.active::after { animation: none; width: 100%; }
+}

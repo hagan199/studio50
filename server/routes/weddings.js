@@ -18,6 +18,7 @@ import {
   verifyMediaUrl,
 } from "../utils/weddingAccess.js";
 import {
+  COVER_START,
   allGalleries,
   createGallery,
   deleteGallery,
@@ -101,6 +102,8 @@ const visibility = (v) => (VISIBILITY.includes(v) ? v : "private");
 const HEADING_KEYS = ["story", "schedule", "details", "rsvp", "videos", "photos"];
 // Each couple's own page colours; an empty one falls back to Studio50's.
 const COLOR_KEYS = ["accent", "dark", "soft"];
+// Which of the one-line details the page shows in bold.
+const BOLD_KEYS = ["date", "time", "venue"];
 const hexColor = (v) => (/^#[0-9a-f]{6}$/i.test(v || "") ? v.toLowerCase() : "");
 
 const slugPart = (value) =>
@@ -135,12 +138,24 @@ const isOpenToGuests = (g) => g.published && g.accessEnabled && Boolean(g.passwo
 
 // ── What each audience gets to see ───────────────────────────
 
-/**
- * Named after the stored file, so a replaced cover gets a new address. Browsers
- * keep media until its link expires and would go on showing the old picture.
- */
-const coverLink = (g, audience) =>
-  (g.cover ? mediaUrl(g, g.cover.replace(/\.\w+$/, ""), "cover", audience) : "");
+// Cover pictures, in order. Each file has its own name, so a new picture gets a
+// new address: browsers keep media until its link expires.
+const COVER_MAX = 10;
+const coverFile = (cover) => `${cover.id}${cover.ext || ".jpg"}`;
+const coverView = (g, { ext, mime, ...c }, audience) => ({ ...c, video: Boolean(ext), url: mediaUrl(g, c.id, "cover", audience) });
+/** The first picture, where a single one is shown: the CMS list, the cards. */
+const firstPicture = (covers) => covers.find((c) => !c.ext);
+const coverLink = (g, audience) => (firstPicture(g.covers) ? mediaUrl(g, firstPicture(g.covers).id, "cover", audience) : "");
+/** `cover` still names that picture, as it did when there was only one. */
+const setCovers = (g, covers) => {
+  g.covers = covers;
+  g.cover = firstPicture(covers) ? coverFile(firstPicture(covers)) : "";
+};
+
+const within = (v, min, max, fallback) => (Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback);
+/** Which part of a cover picture stays in view. */
+const place = (p, start) => ({ x: within(p?.x, 0, 100, start.x), y: within(p?.y, 0, 100, start.y), zoom: within(p?.zoom, 1, 3, 1) });
+const places = (p, start) => ({ ...place(p, start), phone: p?.phone && typeof p.phone === "object" ? place(p.phone, start) : null });
 
 /** Before the password: only what the couple's invitation already says. */
 const teaser = (g, audience = "public") => ({
@@ -150,8 +165,10 @@ const teaser = (g, audience = "public") => ({
   intro: g.intro,
   visibility: g.visibility,
   coverUrl: coverLink(g, audience),
+  covers: g.covers.map((c) => coverView(g, c, audience)),
   colors: g.colors,
   showCountdown: g.showCountdown,
+  bold: g.bold,
 });
 
 const photoView = (g, p, audience) => ({
@@ -181,6 +198,8 @@ const contactView = (g, c, audience) => ({
 
 /** The event information the studio types in, and who to reply to. */
 const infoView = (g, audience) => ({
+  startTime: g.startTime,
+  endTime: g.endTime,
   location: g.location,
   venue: g.venue,
   address: g.address,
@@ -240,6 +259,8 @@ const adminView = (g) => ({
   intro: g.intro,
   colors: g.colors,
   showCountdown: g.showCountdown,
+  bold: g.bold,
+  covers: g.covers.map((c) => coverView(g, c, "admin")),
   collections: g.collections,
   videos: g.videos.map((v) => ({ ...videoView(g, v, "admin"), name: v.name || "" })),
   passwordChangedAt: g.passwordChangedAt,
@@ -414,9 +435,10 @@ router.get("/media/:galleryId/:item/:variant", handle(async (req, res) => {
 
   let file;
   if (variant === "cover") {
-    if (!gallery.cover) throw new HttpError(404, "Not found");
-    file = gallery.cover;
-    res.type("image/jpeg");
+    const cover = gallery.covers.find((c) => c.id === item);
+    if (!cover) throw new HttpError(404, "Not found");
+    file = coverFile(cover);
+    res.type(cover.mime || "image/jpeg");
   } else if (variant === "contact") {
     // The CMS also shows a picture that was uploaded but not saved yet.
     const known = link.audience === "admin" || gallery.contacts.some((c) => c.photo === item);
@@ -471,12 +493,18 @@ admin.put("/page", handle(async (req, res) => {
     description: str(block.description, 1000),
     visible: bool(block.visible),
   });
+  const slides = Array.isArray(hero.slides) && list(hero.slides, COVER_MAX)
+    .map((s) => ({ id: itemId(s.id), url: safeUrl(s.url), video: bool(s.video, false), ...places(s, { x: 50, y: 50 }) }))
+    .filter((s) => s.url);
+  // A CMS tab from before slideshows does not send them.
+  const kept = !slides && (await readPage()).hero.slides;
   const page = {
     hero: {
       label: str(hero.label, 200),
       headline: str(hero.headline, 300),
       subheadline: str(hero.subheadline, 1000),
-      imageUrl: safeUrl(hero.imageUrl),
+      imageUrl: slides ? slides.find((s) => !s.video)?.url || "" : safeUrl(hero.imageUrl),
+      ...((slides || kept) && { slides: slides || kept }),
       ctaText: str(hero.ctaText, 60),
       ctaLink: safeUrl(hero.ctaLink),
       secondaryCtaText: str(hero.secondaryCtaText, 60),
@@ -589,6 +617,11 @@ admin.patch("/galleries/:id", handle(async (req, res) => {
   if (body.colors && typeof body.colors === "object") {
     fields.colors = Object.fromEntries(COLOR_KEYS.map((key) => [key, hexColor(body.colors[key])]));
   }
+  if (body.bold && typeof body.bold === "object") {
+    fields.bold = Object.fromEntries(BOLD_KEYS.map((key) => [key, bool(body.bold[key], false)]));
+  }
+  if (typeof body.startTime === "string") fields.startTime = clock(body.startTime);
+  if (typeof body.endTime === "string") fields.endTime = clock(body.endTime);
   if (typeof body.showCountdown === "boolean") fields.showCountdown = body.showCountdown;
   if (typeof body.rsvpNote === "string") fields.rsvpNote = str(body.rsvpNote, 1000);
   if (Array.isArray(body.contacts)) {
@@ -609,6 +642,15 @@ admin.patch("/galleries/:id", handle(async (req, res) => {
     const kept = new Set((fields.contacts || g.contacts).map((c) => c.photo));
     unusedPhotos = g.contacts.map((c) => c.photo).filter((photo) => photo && !kept.has(photo));
     Object.assign(g, fields);
+    if (Array.isArray(body.covers)) {
+      // Order and position only. Pictures it does not mention stay, at the end.
+      const left = new Map(g.covers.map((c) => [c.id, c]));
+      const ordered = list(body.covers, COVER_MAX).filter((c) => c && left.has(c.id)).flatMap((c) => {
+        const stored = left.get(c.id);
+        return left.delete(c.id) ? [{ ...stored, ...places(c, COVER_START) }] : [];
+      });
+      setCovers(g, [...ordered, ...left.values()]);
+    }
     // `photos` carries order, caption and album. Photos it does not mention
     // (e.g. uploaded from another tab meanwhile) are kept, at the end.
     const byId = new Map(g.photos.map((p) => [p.id, p]));
@@ -789,36 +831,44 @@ admin.post("/galleries/:id/videos/delete", handle(async (req, res) => {
 
 // ── Admin: cover ─────────────────────────────────────────────
 
-/** Put a new cover in place with `place(target)` and drop the previous one. */
-async function replaceCover(id, place) {
-  let previous = "";
-  const saved = await updateGallery(id, async (g) => {
-    previous = g.cover;
-    g.cover = "";
-    if (place) {
-      const name = `cover-${newId()}.jpg`;
-      await place(path.join(galleryDir(g.id), name), g);
-      g.cover = name;
-    }
+/** Add a cover picture, put in place with `write(target, gallery)`. */
+async function addCover(id, write, { first = false, type } = {}) {
+  return updateGallery(id, async (g) => {
+    if (g.covers.length >= COVER_MAX) throw new HttpError(400, `A cover can have up to ${COVER_MAX} pictures and videos. Remove one first.`);
+    const cover = { id: `cover-${newId()}`, ...COVER_START, phone: null, ...(type && { ext: type.ext, mime: type.mime }) };
+    await write(path.join(galleryDir(g.id), coverFile(cover)), g);
+    setCovers(g, first ? [cover, ...g.covers] : [...g.covers, cover]);
   });
-  if (saved && previous) await fs.rm(path.join(galleryDir(saved.id), previous), { force: true });
-  return saved;
 }
 
 admin.post("/galleries/:id/cover", withUpload(["cover"], async (req, res, { cover }) => {
   await requireJpeg(cover);
-  sendGallery(res, await replaceCover(req.params.id, (target) => fs.rename(cover.path, target)));
+  sendGallery(res, await addCover(req.params.id, (target) => fs.rename(cover.path, target)));
 }));
 
 admin.post("/galleries/:id/cover/from-photo", handle(async (req, res) => {
-  sendGallery(res, await replaceCover(req.params.id, async (target, g) => {
+  sendGallery(res, await addCover(req.params.id, async (target, g) => {
     const photo = g.photos.find((p) => p.id === req.body?.photoId);
     if (!photo) throw new HttpError(404, "Photo not found");
     await fs.copyFile(path.join(galleryDir(g.id), photoFile(photo, "preview")), target);
-  }));
+  }, { first: true }));
 }));
 
-admin.delete("/galleries/:id/cover", handle(async (req, res) => sendGallery(res, await replaceCover(req.params.id))));
+admin.post("/galleries/:id/cover-video", withUpload(["video"], async (req, res, { video }) => {
+  const type = await sniffVideo(video.path);
+  if (!type) throw new HttpError(400, "Unsupported video type. Allowed: MP4, M4V, WEBM, MOV.");
+  sendGallery(res, await addCover(req.params.id, (target) => fs.rename(video.path, target), { type }));
+}, MAX_VIDEO_MB));
+
+admin.delete("/galleries/:id/cover/:coverId", handle(async (req, res) => {
+  let removed;
+  const saved = await updateGallery(req.params.id, (g) => {
+    removed = g.covers.find((c) => c.id === req.params.coverId);
+    setCovers(g, g.covers.filter((c) => c !== removed));
+  });
+  if (saved && removed) await fs.rm(path.join(galleryDir(saved.id), coverFile(removed)), { force: true });
+  sendGallery(res, saved);
+}));
 
 // ── Admin: RSVP contacts ─────────────────────────────────────
 

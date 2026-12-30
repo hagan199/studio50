@@ -84,7 +84,7 @@ export default function App() {
       <Route path="/" element={<HomePage />} />
       <Route path="/graduation" element={<GraduationPage />} />
       <Route path="/weddings" element={<WeddingsPage />} />
-      <Route path="/weddings/:slug" element={<WeddingGalleryPage />} />
+      <Route path="/weddings/:slug/:view?" element={<WeddingGalleryPage />} />
       <Route path="/team/:slug" element={<TeamMemberPage />} />
       <Route path="/admin/login" element={<AdminLogin />} />
       <Route path="/admin/*" element={<AdminPage />} />

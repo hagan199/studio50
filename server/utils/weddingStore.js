@@ -31,7 +31,14 @@ const ADDED_FIELDS = {
   rsvpNote: "",
   colors: {},
   showCountdown: true,
+  startTime: "",
+  endTime: "",
+  bold: {},
+  covers: [],
 };
+
+/** Where a new cover picture starts: a little above the middle, for the faces. */
+export const COVER_START = { x: 50, y: 28, zoom: 1 };
 
 const galleries = new Map(); // id -> record (write-through cache of gallery.json)
 const queues = new Map(); // id -> tail of that gallery's write queue
@@ -65,6 +72,8 @@ export async function initWeddingStore() {
     if (!entry.isDirectory() || !isId(entry.name)) continue;
     try {
       const record = JSON.parse(await fs.readFile(path.join(root, entry.name, "gallery.json"), "utf-8"));
+      // Covers were a single file before they became a slideshow.
+      record.covers ??= record.cover ? [{ id: record.cover.replace(/\.\w+$/, ""), ...COVER_START, phone: null }] : [];
       galleries.set(entry.name, { ...structuredClone(ADDED_FIELDS), ...record });
     } catch (err) {
       console.warn(`[weddings] Could not read gallery ${entry.name}:`, err.message);

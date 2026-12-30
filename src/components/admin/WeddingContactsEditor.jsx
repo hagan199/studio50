@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Section } from './AdminSection';
-import { Area, Field, Input } from './weddingFields';
+import { Area, Field, HeadingField, Input } from './weddingFields';
 import { moveItem, newId } from '../../utils/media';
 import { uploadErrorMessage } from '../../utils/imageUpload';
 import { WEDDING_ACCEPT, uploadContactPhoto } from '../../utils/weddingUpload';
@@ -50,6 +50,7 @@ export default function WeddingContactsEditor({ galleryId, draft, onChange, onPa
   return (
     <Section title="RSVP Contacts" count={contacts.length} defaultOpen>
       <p className="grad-admin-note">The people guests can call or message to say they are coming. Their names and numbers are visible to everyone who can see the event details, so ask them first.</p>
+      <HeadingField name="rsvp" draft={draft} onChange={onChange} />
       <Field label="RSVP message (optional)" hint="Shown above the contacts.">
         <Area limit={1000} value={draft.rsvpNote} onChange={(v) => onChange({ rsvpNote: v })} placeholder="e.g. Kindly reply by 1 December so we can save you a seat." />
       </Field>

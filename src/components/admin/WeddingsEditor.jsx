@@ -3,17 +3,21 @@ import api from '../../utils/api';
 import useAdminSave from '../../hooks/useAdminSave';
 import AdminToast from './AdminToast';
 import AdminSaveBar from './AdminSaveBar';
-import ImageField from './ImageField';
+import CoverEditor from './CoverEditor';
 import GalleryField from './GalleryField';
 import WeddingGalleryEditor from './WeddingGalleryEditor';
 import { Area, Field, GalleryStatus, Input, VisibilityField, suggestPassword } from './weddingFields';
 import { Section, LoadingSkeleton } from './AdminSection';
-import { formatBytes } from '../../utils/imageUpload';
+import { formatBytes, uploadErrorMessage, uploadImage, validateImageFile } from '../../utils/imageUpload';
+import { uploadVideo } from '../../utils/videoUpload';
+import { firstPicture, heroSlides } from '../../utils/coverSlides';
+import { COVER_ACCEPT, uploadCoverFiles } from '../../utils/weddingUpload';
 import { newId } from '../../utils/media';
 import { coupleNames, formatWeddingDate, galleryPath } from '../../utils/weddings';
 
 // Public page images only. Gallery photographs never go through the Media library.
 const CATEGORY = 'weddings';
+const PAGE_COVER_START = { x: 50, y: 50, zoom: 1 };
 
 function NewGalleryForm({ onCreated }) {
   const [form, setForm] = useState({ partnerOne: '', partnerTwo: '', date: '', visibility: 'private', password: suggestPassword() });
@@ -114,17 +118,59 @@ function BlockText({ block, onChange, visibleLabel, story = false }) {
         <Field label="Heading"><Input value={block.heading} onChange={(v) => onChange({ heading: v })} /></Field>
       </div>
       {story ? (
-        <Field label="Description or story" hint="A sentence or two sits under the heading. A longer text, such as a couple’s story, gets its own section. Leave a blank line between paragraphs.">
+        <Field label="Description or story" hint="A sentence or two sits under the heading. A longer text, such as a couple’s story, gets its own section. Leave an empty line between paragraphs.">
           <Area rows={8} limit={8000} value={block.description} onChange={(v) => onChange({ description: v })} />
         </Field>
       ) : (
-        <Field label="Description"><Area limit={1000} value={block.description} onChange={(v) => onChange({ description: v })} /></Field>
+        <Field label="Description"><Area lists={false} limit={1000} value={block.description} onChange={(v) => onChange({ description: v })} /></Field>
       )}
       <label className="admin-checkbox">
         <input type="checkbox" checked={block.visible !== false} onChange={(e) => onChange({ visible: e.target.checked })} />
         {visibleLabel}
       </label>
     </>
+  );
+}
+
+function PageCover({ hero, onChange }) {
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+
+  const add = (url, video) => onChange((slides) => [...slides, { id: newId('slide'), url, video, ...PAGE_COVER_START, phone: null }]);
+  const upload = async (files) => {
+    setBusy('Uploading…');
+    setError('');
+    try {
+      await uploadCoverFiles(files, {
+        picture: async (file) => {
+          const problem = validateImageFile(file);
+          if (problem) throw new Error(`${file.name}: ${problem}`);
+          add(await uploadImage(file, CATEGORY), false);
+        },
+        video: async (file, onProgress) => add(await uploadVideo(file, CATEGORY, onProgress), true),
+        onStatus: setBusy,
+      });
+    } catch (err) {
+      setError(uploadErrorMessage(err));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  return (
+    <Field label="Cover pictures and videos" hint="With two or more, the cover becomes a slideshow. Remember to save.">
+      <CoverEditor
+        slides={heroSlides(hero)}
+        title={hero.headline}
+        start={PAGE_COVER_START}
+        accept={COVER_ACCEPT}
+        busy={busy}
+        error={error}
+        onChange={(slides) => onChange(() => slides)}
+        onUpload={upload}
+        onRemove={(slide) => onChange((slides) => slides.filter((s) => s.id !== slide.id))}
+      />
+    </Field>
   );
 }
 
@@ -136,7 +182,10 @@ function PageEditor({ page, onChange }) {
   return (
     <>
       <Section title="Weddings Page — Hero">
-        <ImageField label="Background image" value={hero.imageUrl} category={CATEGORY} onChange={(imageUrl) => patch('hero', { imageUrl })} />
+        <PageCover hero={hero} onChange={(change) => onChange((prev) => {
+          const slides = change(heroSlides(prev.hero));
+          return { ...prev, hero: { ...prev.hero, slides, imageUrl: firstPicture(slides) } };
+        })} />
         <Field label="Label"><Input value={hero.label} onChange={(v) => patch('hero', { label: v })} /></Field>
         <Field label="Headline"><Input value={hero.headline} onChange={(v) => patch('hero', { headline: v })} /></Field>
         <Field label="Text"><Area rows={3} value={hero.subheadline} onChange={(v) => patch('hero', { subheadline: v })} /></Field>
@@ -159,7 +208,7 @@ function PageEditor({ page, onChange }) {
                 <button type="button" className="admin-btn admin-btn--sm admin-btn--danger" onClick={() => setSteps(experience.items.filter((_, j) => j !== i))}>Remove</button>
               </div>
               <Field label="Title"><Input value={item.title} onChange={(v) => set({ title: v })} /></Field>
-              <Field label="Text"><Area value={item.text} onChange={(v) => set({ text: v })} /></Field>
+              <Field label="Text"><Area lists={false} value={item.text} onChange={(v) => set({ text: v })} /></Field>
             </div>
           );
         })}

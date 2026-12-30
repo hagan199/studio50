@@ -2158,15 +2158,6 @@ select.admin-field__input option {
   object-position: center 25%;
 }
 
-.wed-admin-cover {
-  width: 100%;
-  max-width: 360px;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: 10px;
-  margin-bottom: 10px;
-}
-
 /* Light calendar and clock icons on the dark form */
 input.admin-field__input[type="date"],
 input.admin-field__input[type="time"] { color-scheme: dark; }
@@ -2199,4 +2190,170 @@ input.admin-field__input[type="time"] { color-scheme: dark; }
   font-size: 0.75rem;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* ── Text editor ── */
+.rich-text__bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+
+.rich-text__btn {
+  min-width: 38px;
+  height: 36px;
+  padding: 0 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  background: #1c1c1c;
+  color: #ddd;
+  font: 500 0.85rem var(--font-body);
+  cursor: pointer;
+}
+
+.rich-text__btn b { font-weight: 700; }
+.rich-text__btn i { font-style: italic; }
+.rich-text__btn:hover { border-color: rgba(255, 255, 255, 0.3); color: #fff; }
+.rich-text__btn.is-on { border-color: var(--color-accent, #d4a843); background: var(--color-accent, #d4a843); color: #141414; }
+
+.rich-text__box {
+  max-height: 460px;
+  overflow-y: auto;
+  resize: vertical;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.rich-text__box b, .rich-text__box strong { font-weight: 700; }
+.rich-text__box i, .rich-text__box em { font-style: italic; }
+.rich-text__box ul, .rich-text__box ol { margin: 0; padding-left: 1.5em; }
+.rich-text__box ul { list-style: disc; }
+.rich-text__box ol { list-style: decimal; }
+.rich-text__box.is-empty::before { content: attr(data-placeholder); float: left; height: 0; color: #666; pointer-events: none; }
+
+.wed-admin-when { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+.wed-admin-when__row { display: flex; align-items: center; gap: 8px; }
+.wed-admin-when__row .admin-field__input { flex: 1 1 0; min-width: 0; }
+.wed-admin-bold { flex: none; height: 42px; min-width: 42px; }
+
+@media (max-width: 767px) {
+  .wed-admin-when { grid-template-columns: minmax(0, 1fr); }
+  .rich-text__btn { height: 40px; min-width: 42px; }
+}
+
+/* ── Cover pictures ── */
+.cover-editor__list { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 14px; padding: 0; list-style: none; }
+.cover-editor__item { width: 168px; padding: 6px; border: 2px solid transparent; border-radius: 12px; background: #161616; }
+.cover-editor__item.is-selected { border-color: var(--color-accent, #d4a843); }
+.cover-editor__thumb { position: relative; display: block; width: 100%; height: 96px; padding: 0; border: 0; border-radius: 8px; overflow: hidden; cursor: pointer; background: #0d0d0d; }
+.cover-editor__thumb :is(img, video) { width: 100%; height: 100%; object-fit: cover; object-position: center 28%; }
+.cover-editor__thumb span { position: absolute; top: 6px; left: 6px; min-width: 22px; padding: 2px 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.7); color: #fff; font-size: 0.75rem; }
+.cover-editor__actions { display: flex; gap: 5px; margin-top: 6px; }
+.cover-editor__actions .admin-btn { flex: 1 1 auto; min-width: 0; justify-content: center; padding-inline: 6px; }
+.cover-editor__position { margin-top: 18px; padding: 16px; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; }
+.cover-editor__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; color: #fff; }
+.cover-editor__devices { display: flex; gap: 6px; }
+.cover-editor__stage--computer { max-width: 640px; }
+.cover-editor__stage--phone { max-width: 240px; margin: 0 auto; }
+
+.cover-editor__frame {
+  position: relative;
+  aspect-ratio: 1440 / 850;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #0d0d0d;
+  cursor: grab;
+  touch-action: none; /* a finger moves the picture here, not the page */
+  user-select: none;
+}
+
+.cover-editor__stage--phone .cover-editor__frame { aspect-ratio: 390 / 800; }
+.cover-editor__frame:active { cursor: grabbing; }
+.cover-editor__frame:focus-visible { outline: 3px solid var(--color-accent, #d4a843); outline-offset: 2px; }
+.cover-editor__frame :is(img, video) { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.cover-editor__frame::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0, 0, 0, 0.75), transparent 60%); pointer-events: none; }
+.cover-editor__menu { position: absolute; z-index: 1; inset: 0 0 auto; height: 10%; display: grid; place-items: center; background: #fff; color: #888; font-size: 0.7rem; pointer-events: none; }
+.cover-editor__title { position: absolute; z-index: 1; inset: auto 8px 22%; color: #fff; font-size: 1.3rem; font-weight: 700; text-align: center; pointer-events: none; }
+.cover-editor__zoom { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; color: #ccc; font-size: 0.85rem; }
+.cover-editor__zoom label { display: flex; flex: 1 1 180px; align-items: center; gap: 10px; }
+.cover-editor__zoom input { flex: 1 1 0; min-width: 0; height: 32px; accent-color: var(--color-accent, #d4a843); }
+
+@media (max-width: 767px) {
+  .cover-editor__item { width: calc(50% - 6px); }
+  .cover-editor__position { padding: 12px; }
+}
+
+/* A couple's wedding, in the same parts as the page guests open. */
+.wed-tabs__top { scroll-margin-top: 84px; }
+
+.wed-tabs {
+  position: sticky;
+  top: 84px;
+  z-index: 40;
+  display: flex;
+  gap: 6px;
+  margin: 16px 0 18px;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: #161616;
+}
+
+.wed-tabs__tab {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #b5b5b5;
+  font-size: 0.86rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.wed-tabs__tab:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+.wed-tabs__tab[aria-current] { background: var(--color-accent, #d4a843); color: #141414; }
+.wed-tabs__tab:focus-visible { outline: 2px solid var(--color-accent, #d4a843); outline-offset: 2px; }
+.wed-tabs__tab small { padding: 2px 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); color: inherit; font-size: 0.68rem; font-weight: 600; }
+.wed-tabs__tab[aria-current] small { background: rgba(0, 0, 0, 0.14); }
+
+.wed-tab[hidden] { display: none; }
+.wed-tab :is(.admin-section, .admin-field, .admin-item-card) { scroll-margin-top: 160px; }
+
+.wed-tab__intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-bottom: 16px;
+  scroll-margin-top: 160px;
+}
+
+.wed-tab__intro > div { flex: 1 1 260px; }
+.wed-tab__intro h3 { margin: 0 0 4px; color: #fff; font-size: 1.15rem; }
+.wed-tab__intro p { margin: 0; color: #a3a3a3; font-size: 0.86rem; line-height: 1.5; }
+.wed-tab__next { display: flex; margin: 18px 0 0 auto; }
+
+.wed-tab-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent, #d4a843);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* All five stay in view on small screens, two in a row, instead of scrolling away sideways. */
+@media (max-width: 991px) {
+  .wed-tabs { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wed-tabs__tab:last-child { grid-column: 1 / -1; }
+  .wed-tab :is(.admin-section, .admin-field, .admin-item-card),
+  .wed-tab__intro { scroll-margin-top: 84px; }
 }

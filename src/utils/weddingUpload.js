@@ -1,6 +1,8 @@
 import api from './api';
+import { VIDEO_ACCEPT, validateVideoFile } from './videoUpload';
 
 export const WEDDING_ACCEPT = 'image/jpeg,image/png,image/webp,image/avif';
+export const COVER_ACCEPT = `${WEDDING_ACCEPT},${VIDEO_ACCEPT}`;
 const PREVIEW_EDGE = 2000;
 const THUMB_EDGE = 700;
 const COVER_EDGE = 2400;
@@ -97,3 +99,50 @@ async function uploadPicture(galleryId, path, name, file, edge) {
 export const uploadWeddingCover = (galleryId, file) => uploadPicture(galleryId, 'cover', 'cover', file, COVER_EDGE);
 /** Returns { photo, photoUrl } to put on the contact; saved with the gallery. */
 export const uploadContactPhoto = (galleryId, file) => uploadPicture(galleryId, 'contact-photo', 'photo', file, CONTACT_EDGE);
+
+const isVideoFile = (file) => file.type.startsWith('video/') || /\.(mp4|m4v|webm|mov)$/i.test(file.name);
+
+/** Some phone videos only play on that brand of phone: better to hear it now. */
+function checkPlayable(file) {
+  return new Promise((resolve, reject) => {
+    const video = document.createElement('video');
+    const url = URL.createObjectURL(file);
+    const finish = (error) => {
+      clearTimeout(timer);
+      URL.revokeObjectURL(url);
+      if (error) reject(new Error(`${file.name}: this video would not play for every visitor. Please save it as MP4 (H.264) and try again.`));
+      else resolve();
+    };
+    const timer = setTimeout(finish, 15000);
+    video.muted = true;
+    video.preload = 'auto';
+    video.onloadeddata = () => finish(!video.videoWidth);
+    video.onerror = () => finish(true);
+    video.src = url;
+  });
+}
+
+/** Runs the right upload for each file, telling `onStatus` how far it is. */
+export async function uploadCoverFiles(files, { picture, video, onStatus }) {
+  for (const [i, file] of files.entries()) {
+    const which = files.length > 1 ? ` ${i + 1} of ${files.length}` : '';
+    onStatus(`Uploading${which}…`);
+    if (isVideoFile(file)) {
+      const problem = validateVideoFile(file);
+      if (problem) throw new Error(`${file.name}: ${problem}`);
+      await checkPlayable(file);
+      await video(file, (percent) => onStatus(`Uploading${which}… ${percent}%`));
+    } else await picture(file);
+  }
+}
+
+export async function uploadWeddingCoverVideo(galleryId, file, onProgress) {
+  const form = new FormData();
+  form.append('video', file);
+  const res = await api.post(`/api/weddings/admin/galleries/${galleryId}/cover-video`, form, {
+    headers: multipart,
+    timeout: 0,
+    onUploadProgress: (e) => e.total && onProgress?.(Math.round((e.loaded / e.total) * 100)),
+  });
+  return res.data;
+}

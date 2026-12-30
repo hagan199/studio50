@@ -9,6 +9,7 @@
 //   { panel, button: '+ Add event' }       a button, link or checkbox row
 //   { panel, css: '.admin-item-card' }     anything else in that panel
 //   { css: '.admin-save-bar' }             anything else on the page
+//   { tab: 'story', css: '…' }             opens that tab of a couple's wedding first
 // `last: true` picks the last match, e.g. the item that was just added.
 
 const PANELS = '.admin-section, .admin-card, .admin-theme-card';
@@ -56,15 +57,24 @@ export function findTarget(target) {
   return target.head ? root.firstElementChild : root;
 }
 
-/** Open the collapsed section a step is about. */
+/** A couple's wedding is edited in tabs; go to the one that holds `tab`. */
+function openTabOf(tab) {
+  if (tab?.hidden) document.querySelector(`.wed-tabs button[data-tab="${tab.dataset.tab}"]`)?.click();
+}
+
+/** Open the tab and the collapsed section a step is about. */
 export function openPanel(target) {
-  if (!target?.panel || target.head) return;
-  const panel = findPanel(target.panel);
+  if (target?.tab !== undefined) return openTabOf(document.querySelector(`.wed-tab[data-tab="${target.tab}"]`));
+  if (!target?.panel) return;
+  const heading = [...(page()?.querySelectorAll(HEADINGS) || [])].find((el) => isHeading(el, target.panel));
+  openTabOf(heading?.closest('.wed-tab'));
+  if (target.head) return;
+  const panel = heading?.closest(PANELS);
   if (panel?.matches('.admin-section:not(.admin-section--open)')) panel.querySelector('.admin-section__toggle').click();
 }
 
 export const isPageLoading = () => !page() || Boolean(page().querySelector('.admin-loading'));
 
-export const inWedding = () => Boolean(findTarget({ panel: 'Sharing & Access' }));
+export const inWedding = () => Boolean(findTarget({ css: '.wed-tabs' }));
 export const inTeamMember = () => Boolean(findTarget({ panel: 'Links & Enquiries' }));
 export const hasRows = () => Boolean(findTarget({ css: '.admin-main__content .team-admin-row' }));

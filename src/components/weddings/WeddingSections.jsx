@@ -2,9 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import useScrollAnimation from '../../hooks/useScrollAnimation';
 import GradSectionHeader from '../graduation/GradSectionHeader';
+import FormattedText from '../ui/FormattedText';
+import InlineText from '../ui/InlineText';
 import Lightbox from '../graduation/Lightbox';
 import { LongArrowIcon } from '../graduation/icons';
 import { coupleNames, formatWeddingDate, galleryPath } from '../../utils/weddings';
+import { plainText } from '../../utils/richText';
 import LockIcon from './LockIcon';
 import LoveStory, { STORY_FROM } from './LoveStory';
 
@@ -19,13 +22,17 @@ export function WeddingExperience({ block }) {
     {block.items?.length > 0 && (
     <section className={`grad-section wed-experience${isStory ? ' wed-experience--after-story' : ''}`} id="wedding-experience">
       <div className="grad-container">
-        {!isStory && <GradSectionHeader label={block.label} heading={block.heading} description={block.description} />}
+        {!isStory && (
+          <GradSectionHeader label={block.label} heading={block.heading}>
+            <FormattedText text={block.description} className="grad-header__desc" />
+          </GradSectionHeader>
+        )}
         <ol className="wed-steps">
           {block.items.map((item, i) => (
             <li key={item.id} className="wed-step" data-animate="fade-up" data-delay={i * 0.08}>
               <span className="wed-step__number" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
               <h3 className="wed-step__title">{item.title}</h3>
-              <p className="wed-step__text">{item.text}</p>
+              <p className="wed-step__text"><InlineText text={item.text} /></p>
             </li>
           ))}
         </ol>
@@ -43,7 +50,7 @@ export function WeddingShowcase({ block, weddings }) {
   return (
     <section className="grad-section wed-showcase" id="wedding-galleries" ref={ref}>
       <div className="grad-container">
-        <GradSectionHeader label={block.label} heading={block.heading} description={block.description} />
+        <GradSectionHeader label={block.label} heading={block.heading} description={block.description && <InlineText text={block.description} />} />
         <div className="wed-cards">
           {weddings.map((w) => (
             <Link key={w.slug} to={galleryPath(w.slug)} className="wed-card" data-animate="fade-up">
@@ -54,7 +61,7 @@ export function WeddingShowcase({ block, weddings }) {
               <span className="wed-card__body">
                 {w.date && <span className="wed-card__date">{formatWeddingDate(w.date)}</span>}
                 <span className="wed-card__names">{coupleNames(w)}</span>
-                {w.intro && <span className="wed-card__intro">{w.intro}</span>}
+                {w.intro && <span className="wed-card__intro">{plainText(w.intro)}</span>}
                 <span className="wed-card__link">View wedding <LongArrowIcon /></span>
               </span>
             </Link>
@@ -73,7 +80,7 @@ export function WeddingPortfolio({ block }) {
   return (
     <section className="grad-section grad-photos" id="wedding-portfolio" ref={ref}>
       <div className="grad-container">
-        <GradSectionHeader label={block.label} heading={block.heading} description={block.description} />
+        <GradSectionHeader label={block.label} heading={block.heading} description={block.description && <InlineText text={block.description} />} />
         <div className="grad-masonry">
           {items.map((item, i) => (
             <button key={item.id} type="button" className="grad-masonry__item" onClick={() => setOpenIndex(i)} aria-label={`Open ${item.caption || `photo ${i + 1}`}`}>

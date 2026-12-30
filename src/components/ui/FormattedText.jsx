@@ -1,7 +1,7 @@
+import InlineText from './InlineText';
+import { BULLET, NUMBER, plainText } from '../../utils/richText';
 import './FormattedText.css';
 
-const BULLET = /^\s*[-–•*]\s+/;
-const NUMBER = /^\s*\d{1,2}[.)]\s+/;
 const ENDS_SENTENCE = /[.!?:;…"”')]$/;
 
 /**
@@ -10,7 +10,7 @@ const ENDS_SENTENCE = /[.!?:;…"”')]$/;
  * came from, so the lines are joined back together.
  */
 function isHardWrapped(lines) {
-  const wrapped = lines.slice(0, -1);
+  const wrapped = lines.slice(0, -1).map(plainText);
   return wrapped.length > 0
     && wrapped.every((l) => l.length >= 45 && l.length <= 110)
     && wrapped.some((l) => !ENDS_SENTENCE.test(l));
@@ -56,9 +56,9 @@ export default function FormattedText({ text, justify = false, className = '' })
   return (
     <div className={`formatted-text${justify ? ' formatted-text--justify' : ''} ${className}`} lang="en">
       {blocks.map((b, i) => {
-        if (b.type === 'p') return <p key={i}>{b.lines.map((l, j) => <span key={j}>{j > 0 && <br />}{l}</span>)}</p>;
+        if (b.type === 'p') return <p key={i}>{b.lines.map((l, j) => <span key={j}>{j > 0 && <br />}<InlineText text={l} /></span>)}</p>;
         const List = b.type;
-        return <List key={i} start={b.start}>{b.items.map((item, j) => <li key={j}>{item}</li>)}</List>;
+        return <List key={i} start={b.start}>{b.items.map((item, j) => <li key={j}><InlineText text={item} /></li>)}</List>;
       })}
     </div>
   );

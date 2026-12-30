@@ -1,5 +1,6 @@
 import FormattedText from '../ui/FormattedText';
 import GradSectionHeader from '../graduation/GradSectionHeader';
+import { ComingSoon } from './WeddingEvent';
 import { rsvpLink, sectionHeading } from '../../utils/weddings';
 
 const WhatsAppIcon = () => (
@@ -13,7 +14,9 @@ const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w)
 /** Who to reply to: picture on the left, name and ways to reach them right. */
 export default function WeddingRsvp({ wedding, preview, onImageError }) {
   const contacts = wedding.contacts.filter((c) => c.name || c.phone || c.whatsapp || c.email);
-  if (!contacts.length && !wedding.rsvpNote.trim() && !preview) return null;
+  if (!contacts.length && !wedding.rsvpNote.trim() && !preview) {
+    return <ComingSoon label="RSVP" heading={sectionHeading(wedding, 'rsvp')} text="RSVP details are on their way. Please check back soon." />;
+  }
 
   return (
     <section className="grad-section wed-rsvp" id="rsvp">
@@ -48,7 +51,7 @@ export default function WeddingRsvp({ wedding, preview, onImageError }) {
             })}
           </ul>
         ) : preview && (
-          <p className="wed-rsvp__empty">Only you can see this note: add the people guests should reply to under “RSVP Contacts” in the CMS. Until then, visitors don’t see any contacts here.</p>
+          <p className="wed-rsvp__empty">Only you can see this note: add the people guests should reply to under “RSVP Contacts” in the CMS. Until then, visitors read that the RSVP details are on their way.</p>
         )}
       </div>
     </section>

@@ -4,6 +4,10 @@
   overflow-wrap: break-word;
 }
 
+.formatted-text strong { font-weight: 700; }
+.formatted-text em { font-style: italic; }
+.formatted-text u { text-underline-offset: 3px; }
+
 .formatted-text > * + * { margin-top: 1em; }
 
 .formatted-text ul,

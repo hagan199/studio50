@@ -1,4 +1,6 @@
 // Small form pieces shared by the two wedding editors.
+import RichText from './RichText';
+import { DEFAULT_HEADINGS } from '../../utils/weddings';
 
 export function Field({ label, hint, children }) {
   return (
@@ -13,12 +15,22 @@ export function Field({ label, hint, children }) {
 export const Input = ({ value, onChange, ...rest }) => (
   <input className="admin-field__input" value={value ?? ''} onChange={(e) => onChange(e.target.value)} {...rest} />
 );
-/** With `limit`, says how much room is left: longer text would be cut off. */
-export const Area = ({ value, onChange, rows = 2, limit, ...rest }) => {
+/** The heading guests see above one part of the page. */
+export const HeadingField = ({ name, label = 'Heading (optional)', draft: { headings }, onChange }) => (
+  <Field label={label} hint={`Leave it empty to show “${DEFAULT_HEADINGS[name]}”.`}>
+    <Input value={headings[name]} onChange={(v) => onChange({ headings: { ...headings, [name]: v } })} placeholder={DEFAULT_HEADINGS[name]} />
+  </Field>
+);
+/** Makes a one-line detail bold on the page. */
+export const BoldToggle = ({ on, onChange, name }) => (
+  <button type="button" className={`rich-text__btn wed-admin-bold${on ? ' is-on' : ''}`} aria-pressed={on} aria-label={`Show the ${name} in bold`} title={`Show the ${name} in bold`} onClick={() => onChange(!on)}><b>B</b></button>
+);
+/** Written text with formatting. `limit` says how much room is left: longer text would be cut off. */
+export const Area = ({ value, limit, ...rest }) => {
   const used = (value ?? '').length;
   return (
     <>
-      <textarea className="admin-field__textarea" rows={rows} value={value ?? ''} onChange={(e) => onChange(e.target.value)} {...rest} />
+      <RichText value={value} {...rest} />
       {limit && used > limit * 0.8 && (
         <span className={`wed-admin-limit${used > limit ? ' is-over' : ''}`} role="status">
           {used > limit ? `Too long: the last ${used - limit} characters will not be saved. Please shorten it.` : `${used} of ${limit} characters`}

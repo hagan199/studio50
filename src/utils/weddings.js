@@ -1,4 +1,5 @@
 // Shared by the Weddings page, the couples' pages and the CMS editor.
+import { hasMarks } from './richText';
 
 export const coupleNames = (w) => [w?.partnerOne, w?.partnerTwo].filter(Boolean).join(' & ');
 
@@ -12,6 +13,10 @@ export function formatWeddingDate(date, options = {}) {
 
 export const galleryPath = (slug) => `/weddings/${slug}`;
 
+/** The parts of a couple's page: [address, name in their menu]. */
+export const VIEWS = [['', 'Welcome'], ['story', 'Our Love Story'], ['rsvp', 'RSVP'], ['schedule', 'Schedule']];
+export const viewPath = (slug, view) => galleryPath(slug) + (view ? `/${view}` : '');
+
 /** "14:30" -> "2:30 PM" */
 function formatTime(time) {
   const [h, m] = time.split(':');
@@ -20,8 +25,9 @@ function formatTime(time) {
 
 export const formatTimeRange = (start, end) => [start, end].filter(Boolean).map(formatTime).join(' – ');
 
-/** "10:00 AM – 4:00 PM" for everything on the wedding day itself. */
-export function dayTimes({ date, events }) {
+/** "10:00 AM – 4:00 PM": the wedding's own time, else that of the day's events. */
+export function dayTimes({ date, startTime, endTime, events }) {
+  if (startTime) return formatTimeRange(startTime, endTime);
   const day = events.filter((e) => e.startTime && (!e.date || e.date === date));
   const start = day.map((e) => e.startTime).sort()[0];
   const end = day.map((e) => e.endTime || e.startTime).sort().at(-1);
@@ -52,11 +58,12 @@ export function mapHref({ mapUrl, venue, address }) {
 }
 
 /**
- * When the countdown ends: the first event on the wedding day, else the start
- * of that day. Times are read as Ghana time (UTC), wherever the guest is.
+ * When the countdown ends: the wedding's start time, else the first event on
+ * that day, else the start of it. Times are read as Ghana time (UTC), wherever the guest is.
  */
-export function weddingStart({ date, events = [] }) {
+export function weddingStart({ date, startTime, events = [] }) {
   if (!date) return null;
+  if (startTime) return new Date(`${date}T${startTime}:00Z`).getTime();
   const times = events.filter((e) => e.startTime && (!e.date || e.date === date)).map((e) => e.startTime).sort();
   return new Date(`${date}T${times[0] || '00:00'}:00Z`).getTime();
 }
@@ -90,7 +97,8 @@ export function rsvpLink(contact, wedding) {
  */
 export function storyText(text) {
   return String(text || '').split('\n').map((line) => {
-    if (line.length < 450) return line;
+    // Never cut through words that are formatted together.
+    if (line.length < 450 || hasMarks(line)) return line;
     const sentences = line.match(/[^.!?…]+(?:[.!?…]+["”’)]*\s*|$)/g) || [line];
     const paragraphs = [''];
     sentences.forEach((sentence, i) => {
@@ -106,9 +114,9 @@ export function storyText(text) {
 }
 
 export const DEFAULT_HEADINGS = {
-  story: 'Our Story',
+  story: 'Our Love Story',
   schedule: 'Order of Events',
-  details: 'When & Where',
+  details: 'Good to Know',
   rsvp: 'Will you celebrate with us?',
   videos: 'Wedding Films',
   photos: 'The Photographs',

@@ -1,7 +1,7 @@
-import { coupleNames, formatWeddingDate } from '../../utils/weddings';
+import { coupleNames } from '../../utils/weddings';
 import PasswordForm from './PasswordForm';
 import WeddingCountdown from './WeddingCountdown';
-import WeddingHero from './WeddingHero';
+import WeddingHero, { DateText } from './WeddingHero';
 
 /** What guests see before the password: the couple, the date and one field. */
 export default function GalleryGate({ wedding, onUnlock }) {
@@ -10,10 +10,10 @@ export default function GalleryGate({ wedding, onUnlock }) {
     <WeddingHero
       couple
       hero={{
-        label: formatWeddingDate(wedding.date),
+        label: wedding.date && <DateText wedding={wedding} />,
         headline: coupleNames(wedding),
         subheadline: wedding.intro,
-        imageUrl: wedding.coverUrl,
+        slides: wedding.covers,
       }}
     >
       <PasswordForm label="Enter the password to open this wedding" buttonText="Open" onUnlock={onUnlock} />

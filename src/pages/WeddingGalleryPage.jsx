@@ -8,7 +8,7 @@ import GalleryGate from '../components/weddings/GalleryGate';
 import GalleryView from '../components/weddings/GalleryView';
 import WeddingHero from '../components/weddings/WeddingHero';
 import { weddingTheme } from '../utils/weddingColors';
-import { coupleNames } from '../utils/weddings';
+import { VIEWS, coupleNames } from '../utils/weddings';
 import '../components/graduation/Graduation.css';
 import '../components/weddings/Weddings.css';
 
@@ -22,7 +22,8 @@ const PROBLEMS = {
 };
 
 export default function WeddingGalleryPage() {
-  const { slug } = useParams();
+  const { slug, view: address } = useParams();
+  const view = VIEWS.some(([key]) => key === address) ? address : '';
   const [searchParams] = useSearchParams();
   const preview = searchParams.get('preview') === '1';
   const [state, setState] = useState({ status: 'loading' });
@@ -130,6 +131,8 @@ export default function WeddingGalleryPage() {
         {state.status === 'open' && (
           <GalleryView
             key={slug}
+            slug={slug}
+            view={view}
             wedding={state.wedding}
             onDownload={download}
             onImageError={onImageError}

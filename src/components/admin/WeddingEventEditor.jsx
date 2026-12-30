@@ -1,10 +1,10 @@
 import { Section } from './AdminSection';
-import { Area, Field, Input } from './weddingFields';
+import { TabLink } from './WeddingTabs';
+import { Area, Field, HeadingField, Input } from './weddingFields';
 import { newId } from '../../utils/media';
-import { DEFAULT_HEADINGS, formatTimeRange, formatWeddingDate } from '../../utils/weddings';
+import { formatTimeRange, formatWeddingDate } from '../../utils/weddings';
 
-const HEADING_LABELS = { story: 'Story', schedule: 'Schedule', details: 'Date, venue and dress code', rsvp: 'RSVP', videos: 'Videos', photos: 'Photographs' };
-const FORMAT_HINT = 'Leave a blank line between paragraphs. Start lines with “- ” for a bullet list.';
+const FORMAT_HINT = 'Leave an empty line between paragraphs.';
 const MAP_HINT = 'Optional. Without it, the directions button searches Google Maps for the venue and address.';
 
 const emptyEvent = (last) => ({
@@ -12,24 +12,15 @@ const emptyEvent = (last) => ({
   venue: '', address: '', mapUrl: '', dressCode: '', description: '',
 });
 
-/** Venue, dress code, directions, the day's schedule and the page's headings. */
-export default function WeddingEventEditor({ draft, onChange }) {
-  const { events, headings } = draft;
+/** The day's schedule, then the address, dress code and directions, as on the page. */
+export default function WeddingEventEditor({ draft, onChange, onOpenTab }) {
+  const { events } = draft;
   const patchEvent = (id, changes) => onChange({ events: events.map((e) => (e.id === id ? { ...e, ...changes } : e)) });
 
   return (
     <>
-      <Section title="Venue, Dress Code & Directions" defaultOpen>
-        <div className="admin-grid-2">
-          <Field label="Main venue"><Input value={draft.venue} onChange={(v) => onChange({ venue: v })} placeholder="e.g. St. Peter’s Cathedral Basilica" /></Field>
-          <Field label="Venue address"><Input value={draft.address} onChange={(v) => onChange({ address: v })} placeholder="e.g. Roman Hill, Kumasi" /></Field>
-        </div>
-        <Field label="Map link" hint={MAP_HINT}><Input value={draft.mapUrl} onChange={(v) => onChange({ mapUrl: v })} placeholder="https://maps.app.goo.gl/…" /></Field>
-        <Field label="Dress code"><Area value={draft.dressCode} onChange={(v) => onChange({ dressCode: v })} placeholder="e.g. Strictly formal. Colours: emerald and gold." /></Field>
-        <Field label="Directions" hint={FORMAT_HINT}><Area rows={4} value={draft.directions} onChange={(v) => onChange({ directions: v })} placeholder="Landmarks, parking, transport…" /></Field>
-      </Section>
-
       <Section title="Event Schedule" count={events.length} defaultOpen>
+        <HeadingField name="schedule" draft={draft} onChange={onChange} />
         <p className="grad-admin-note">Add each part of the celebration. The page sorts them by date and start time for you.</p>
         {events.map((e, i) => {
           const set = (key) => (value) => patchEvent(e.id, { [key]: value });
@@ -57,15 +48,13 @@ export default function WeddingEventEditor({ draft, onChange }) {
         <button type="button" className="admin-btn admin-btn--secondary" onClick={() => onChange({ events: [...events, emptyEvent(events.at(-1))] })}>+ Add event</button>
       </Section>
 
-      <Section title="Section Headings">
-        <p className="grad-admin-note">Optional. Leave a box empty to use the heading shown in grey. Sections with nothing in them are hidden.</p>
-        <div className="admin-grid-2">
-          {Object.entries(HEADING_LABELS).map(([key, label]) => (
-            <Field key={key} label={label}>
-              <Input value={headings[key]} onChange={(v) => onChange({ headings: { ...headings, [key]: v } })} placeholder={DEFAULT_HEADINGS[key]} />
-            </Field>
-          ))}
-        </div>
+      <Section title="Address, Dress Code & Directions" defaultOpen>
+        <p className="grad-admin-note">Shown below the events. The wedding date, time and venue name are in <TabLink to="" onOpen={onOpenTab} />.</p>
+        <HeadingField name="details" draft={draft} onChange={onChange} />
+        <Field label="Venue address"><Input value={draft.address} onChange={(v) => onChange({ address: v })} placeholder="e.g. Roman Hill, Kumasi" /></Field>
+        <Field label="Map link" hint={MAP_HINT}><Input value={draft.mapUrl} onChange={(v) => onChange({ mapUrl: v })} placeholder="https://maps.app.goo.gl/…" /></Field>
+        <Field label="Dress code"><Area value={draft.dressCode} onChange={(v) => onChange({ dressCode: v })} placeholder="e.g. Strictly formal. Colours: emerald and gold." /></Field>
+        <Field label="Directions" hint={FORMAT_HINT}><Area rows={4} value={draft.directions} onChange={(v) => onChange({ directions: v })} placeholder="Landmarks, parking, transport…" /></Field>
       </Section>
     </>
   );

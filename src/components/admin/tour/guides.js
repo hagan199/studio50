@@ -140,7 +140,7 @@ const TIPS = [
 /** Get from the Weddings list into one wedding. */
 const openWedding = [
   { when: () => !inWedding() && !hasRows(), title: 'You need a wedding first', body: 'There are no weddings yet. I can show you how to create one, then come back to this.', offer: 'wedding-create' },
-  { when: () => !inWedding(), target: { panel: 'Couples' }, act: true, until: { panel: 'Sharing & Access' }, title: 'Choose the wedding', body: 'Each row is one couple.', do: 'Press Manage next to the couple you want.' },
+  { when: () => !inWedding(), target: { panel: 'Couples' }, act: true, until: { css: '.wed-tabs' }, title: 'Choose the wedding', body: 'Each row is one couple.', do: 'Press Manage next to the couple you want.' },
 ];
 const openMember = [
   { when: () => !inTeamMember() && !hasRows(), title: 'You need a team member first', body: 'There is nobody in the list yet. I can show you how to add someone, then come back to this.', offer: 'team-add' },
@@ -207,6 +207,15 @@ export const GUIDES = [
 
   /* Weddings */
   {
+    id: 'weddings-cover', path: '/admin/weddings', title: 'Make the Weddings page cover a slideshow', about: 'Main Weddings page, not a couple’s page', keywords: 'hero background video picture image slides position zoom crop phone',
+    steps: [
+      { when: inWedding, target: { button: '← All weddings' }, act: true, press: true, until: { panel: 'Couples' }, title: 'Back to the list', body: 'You’re inside one couple’s wedding at the moment.', do: 'Press All weddings.' },
+      { target: { panel: 'Weddings Page — Hero', css: '.cover-editor .wed-admin-actions' }, act: true, title: 'Add pictures or videos', body: 'With two or more, the cover becomes a slideshow. You can have up to ten. Videos play without sound, so short clips work best.', do: 'Press the button and choose one or more files. Wait until they appear.' },
+      { when: () => Boolean(document.querySelector('.cover-editor__frame')), target: { panel: 'Weddings Page — Hero', css: '.cover-editor__position' }, act: true, title: 'Position each one', body: 'Press a small picture or video above to choose it. Then drag it in the frame and use Zoom. Computer and Phone can each have their own position.', do: 'Check Phone too: most visitors will use one.' },
+      save(),
+    ],
+  },
+  {
     id: 'weddings-story', path: '/admin/weddings', title: 'Write the love story on the Weddings page', about: 'Main Weddings page, not a couple’s page', keywords: 'our love story text paragraph how it works steps hero',
     steps: [
       { when: inWedding, target: { button: '← All weddings' }, act: true, press: true, until: { panel: 'Couples' }, title: 'Back to the list', body: 'You’re inside one couple’s wedding at the moment.', do: 'Press All weddings.' },
@@ -227,30 +236,47 @@ export const GUIDES = [
       { target: { field: 'Wedding date' }, act: true, title: 'The date', body: 'Shown on the couple’s page. The newest weddings come first in the menu.', do: 'Choose the date.' },
       { target: { field: 'Gallery password' }, act: true, title: 'The password', body: 'Guests need it to download photos, and to see anything you keep private. I’ve suggested one, or you can type your own.', do: 'Write it down now. It can’t be shown again later, only changed.' },
       { target: { field: 'Who can see this wedding?' }, act: true, title: 'Who can see it?', body: 'Public shows everything. “Event details public” keeps photos and videos behind the password. Private keeps everything behind it.', do: 'Pick one. You can change it at any time.' },
-      { target: { button: 'Create wedding' }, act: true, until: { panel: 'Sharing & Access' }, title: 'Create it', body: 'The wedding starts as a draft, so nobody else can see it yet.', do: 'Press Create wedding. Or press Skip if you’re only looking.' },
-      { title: 'What comes next', body: 'Once a wedding is created, add its cover, colours, schedule, RSVP contacts and photos, then publish it. Press More guides and I’ll take you through each one.' },
+      { target: { button: 'Create wedding' }, act: true, until: { css: '.wed-tabs' }, title: 'Create it', body: 'The wedding starts as a draft, so nobody else can see it yet.', do: 'Press Create wedding. Or press Skip if you’re only looking.' },
+      { title: 'What comes next', body: 'Once a wedding is created, add its cover, colours, schedule, RSVP contacts and photos, then publish it. Press More guides and I’ll take you through each one. Start with “Find your way around a couple’s page”.' },
+    ],
+  },
+  {
+    id: 'wedding-tabs', path: '/admin/weddings', title: 'Find your way around a couple’s page', about: 'What each tab is for', keywords: 'tabs navigation menu welcome our love story rsvp schedule settings where find lost organised structure',
+    steps: [
+      ...openWedding,
+      { target: { css: '.wed-tabs' }, title: 'The same menu guests see', body: 'The first four tabs match the couple’s page: Welcome, Our Love Story, RSVP and Schedule. What you change in a tab shows in that part of the page. “Empty” means guests would find nothing there yet.' },
+      { target: { tab: '', css: '.wed-tab[data-tab=""] .wed-tab__intro' }, title: 'Welcome', body: 'What guests see first: names, cover, welcome message, date, time and venue, then the videos and photos.' },
+      { target: { tab: 'story', css: '.wed-tab[data-tab="story"] .wed-tab__intro' }, title: 'Our Love Story', body: 'Only the couple’s story is in here.' },
+      { target: { tab: 'rsvp', css: '.wed-tab[data-tab="rsvp"] .wed-tab__intro' }, title: 'RSVP', body: 'Your message to guests, and the people they can call or WhatsApp.' },
+      { target: { tab: 'schedule', css: '.wed-tab[data-tab="schedule"] .wed-tab__intro' }, title: 'Schedule', body: 'The events of the day, then the address, dress code, directions and any extra cards.' },
+      { target: { tab: 'settings', css: '.wed-tab[data-tab="settings"] .wed-tab__intro' }, title: 'Sharing & Settings', body: 'Not a part of the page guests open. Here you publish the wedding, copy its link, change the password, choose who can see it and pick the colours.' },
+      { target: SAVE, title: 'One save for every tab', body: 'You can move between the tabs without losing anything. Save Changes saves all of them together.' },
     ],
   },
   {
     id: 'wedding-event', path: '/admin/weddings', title: 'Add the schedule and event details', about: 'Venue, times, dress code, directions', keywords: 'programme event time location map ceremony reception',
     steps: [
       ...openWedding,
-      { target: { panel: 'Venue, Dress Code & Directions' }, act: true, title: 'Where it takes place', body: 'The venue and dress code show on the cover, and again with the date and directions under “When & Where”. Visitors get a map button: it uses your map link, or searches for the address if you leave the link empty.', do: 'Fill in what you know. Empty boxes don’t show on the page.' },
       { target: { panel: 'Event Schedule', button: '+ Add event' }, act: true, press: true, adds: { panel: 'Event Schedule', css: '.admin-item-card' }, title: 'Add part of the day', body: 'Add one event for each part, such as the ceremony, then the reception.', do: 'Press + Add event.' },
       { target: { panel: 'Event Schedule', css: '.admin-item-card', last: true }, act: true, title: 'Fill in the event', body: 'Give it a name and a start time. Leave the date empty if it’s on the wedding day. The page puts events in time order for you.', do: 'Type the name and choose the time.' },
       { target: { panel: 'Event Schedule', button: '+ Add event' }, act: true, title: 'Any more?', body: 'Repeat this for every part of the celebration.', do: 'Press + Add event for another, or Next if that’s all.' },
+      { target: { panel: 'Address, Dress Code & Directions' }, act: true, title: 'Address, dress code and directions', body: 'These show in the Schedule part of the page, below the events, and the dress code on the cover too. Visitors get a map button: it uses your map link, or searches for the address if you leave the link empty. The date, time and venue name are in the Welcome tab.', do: 'Fill in what you know. Empty boxes don’t show on the page.' },
       save(),
     ],
   },
   {
-    id: 'wedding-cover', path: '/admin/weddings', title: 'Set the cover, countdown and story', about: 'The top of a couple’s page', keywords: 'image picture date timer welcome message our story text',
+    id: 'wedding-cover', path: '/admin/weddings', title: 'Set the cover, date, time, venue and story', about: 'The top of a couple’s page', keywords: 'image picture video slideshow slides position zoom date time venue place timer countdown welcome message our story text bold italic format editor',
     steps: [
       ...openWedding,
-      { target: { panel: 'Wedding Details', field: 'Cover image' }, act: true, title: 'The cover picture', body: 'The big picture at the top of the page. The couple’s names sit at the bottom, in the middle, so choose one with their faces in the upper half.', do: 'Press the button and choose a picture. It changes straight away.' },
-      { target: { panel: 'Wedding Details', field: 'Wedding date' }, act: true, title: 'The date', body: 'The countdown under the cover counts to this day. If an event on that day has a start time, it counts to that time.', do: 'Check the date is right.' },
-      { target: { panel: 'Wedding Details', button: 'Show the countdown' }, act: true, title: 'Show or hide the countdown', body: 'After the wedding, the countdown changes by itself to “Happily married since”.', do: 'Leave it ticked to show it.' },
-      { target: { panel: 'Wedding Details', field: 'Welcome message' }, act: true, title: 'A short welcome', body: 'One or two sentences shown on the cover, under the names. Their full story goes in the next box.', do: 'Type a short welcome, or leave it empty.' },
-      { target: { panel: 'Wedding Details', field: 'Their story' }, act: true, title: 'Their story', body: 'This gets its own section. Leave an empty line between paragraphs, so it’s easy to read.', do: 'Type or paste the couple’s story.' },
+      { target: { panel: 'Names & Cover', css: '.cover-editor .wed-admin-actions' }, act: true, title: 'The cover pictures and videos', body: 'These fill the top of the page. With two or more, they become a slideshow. Videos play without sound. The names sit at the bottom, so choose pictures with the faces in the upper half.', do: 'Press the button and choose one or more files. Wait until they appear.' },
+      { when: () => Boolean(document.querySelector('.cover-editor__frame')), target: { panel: 'Names & Cover', css: '.cover-editor__position' }, act: true, title: 'Position each one', body: 'Press a small picture or video above to choose it. Then drag it in the frame and use Zoom. Computer and Phone can each have their own position.', do: 'Check Phone too: most guests will use one.' },
+      { target: { panel: 'Welcome Message, Date & Venue', field: 'Welcome message' }, act: true, title: 'A short welcome', body: 'One or two sentences shown on the cover, under the names. Their full story goes in a box further down.', do: 'Type a short welcome, or leave it empty.' },
+      { target: { panel: 'Welcome Message, Date & Venue', css: '.rich-text__bar' }, title: 'Make words bold', body: 'Every box for longer text has these buttons: bold, italic, underline and lists. Select some words, then press one. Clear removes the formatting.' },
+      { target: { panel: 'Welcome Message, Date & Venue', field: 'Wedding date' }, act: true, title: 'The date', body: 'The countdown under the cover counts to this day. The B button shows the date in bold on the page.', do: 'Check the date is right.' },
+      { target: { panel: 'Welcome Message, Date & Venue', field: 'Time' }, act: true, title: 'The time', body: 'It shows on the cover, and the countdown counts to the start time.', do: 'Choose when it starts. The end is optional.' },
+      { target: { panel: 'Welcome Message, Date & Venue', field: 'Venue' }, act: true, title: 'The venue', body: 'It shows on the cover and in the Schedule part of the page. Press B to make it bold.', do: 'Type the name of the place.' },
+      { target: { panel: 'Welcome Message, Date & Venue', button: 'Show the countdown' }, act: true, title: 'Show or hide the countdown', body: 'After the wedding, the countdown changes by itself to “Happily married since”.', do: 'Leave it ticked to show it.' },
+      { target: { panel: 'Their Story', field: 'Their story' }, act: true, title: 'Their story', body: 'Guests open it with “Our Love Story” in the couple’s menu. Leave an empty line between paragraphs, so it’s easy to read.', do: 'Type or paste the couple’s story.' },
       save(),
     ],
   },
@@ -268,7 +294,7 @@ export const GUIDES = [
     id: 'wedding-rsvp', path: '/admin/weddings', title: 'Add RSVP contacts with WhatsApp', about: 'Who guests reply to', keywords: 'phone number contact person message reply invite guest photo',
     steps: [
       ...openWedding,
-      { target: { panel: 'RSVP Contacts', field: 'RSVP message' }, act: true, title: 'A message to guests', body: 'Shown above the contacts, for example the date you need replies by.', do: 'Type a message, or leave it empty.' },
+      { target: { panel: 'RSVP Contacts', field: 'RSVP message' }, act: true, title: 'A message to guests', body: 'Guests press RSVP in the couple’s menu to get here. This shows above the contacts, for example the date you need replies by.', do: 'Type a message, or leave it empty.' },
       { target: { panel: 'RSVP Contacts', button: '+ Add contact' }, act: true, press: true, adds: { panel: 'RSVP Contacts', css: '.admin-item-card' }, title: 'Add a person', body: 'Add everyone guests can reply to. Ask them first: their number will be visible on the page.', do: 'Press + Add contact.' },
       { target: { panel: 'RSVP Contacts', field: 'Photo', last: true }, act: true, title: 'Their picture', body: 'It appears on the left of their name. Without one, the page shows their initials.', do: 'Press Upload photo and wait until the picture appears.' },
       { target: { panel: 'RSVP Contacts', field: 'Contact name', last: true }, act: true, title: 'Their name', body: 'Guests see this next to the picture. You can add a role below it, such as “Bride’s sister”.', do: 'Type their name.' },
@@ -282,7 +308,7 @@ export const GUIDES = [
       ...openWedding,
       { target: { panel: 'Albums' }, act: true, title: 'Albums (optional)', body: 'Albums let guests filter the photos, such as Ceremony or Reception. Skip this if you don’t need them.', do: 'Press + Add album, name it, then save before you upload.' },
       { target: { panel: 'Photographs', css: '.admin-image-field' }, act: true, title: 'Upload the photos', body: 'Select as many as you like, up to 60MB each. The full-quality originals are kept.', do: 'Press the box or drag photos onto it, and stay on this page until they finish.' },
-      { target: { panel: 'Photographs' }, act: true, title: 'Organise them', body: 'Drag a photo to move it, or use its arrows. You can add a caption, choose an album, press Cover to use it as the main picture, or press the cross to delete it.', do: 'Tick several photos to move or delete them together.' },
+      { target: { panel: 'Photographs' }, act: true, title: 'Organise them', body: 'Drag a photo to move it, or use its arrows. You can add a caption, choose an album, press Cover to make it the first cover picture, or press the cross to delete it.', do: 'Tick several photos to move or delete them together.' },
       save(FILES_SAVE_THEMSELVES),
     ],
   },
