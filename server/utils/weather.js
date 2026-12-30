@@ -139,6 +139,22 @@ async function loadForecast(place, date, before) {
   return today && before ? { ...result, high: Math.max(result.high, before.high), low: Math.min(result.low, before.low) } : result;
 }
 
+// ── Sun ──────────────────────────────────────────────────────
+
+/** Sunrise and sunset as "HH:MM". */
+function sunTimes({ lat, lon }, date) {
+  const noon = Date.parse(`${date}T12:00:00Z`);
+  const yearStart = Date.parse(`${date.slice(0, 4)}-01-01T00:00:00Z`);
+  const g = ((2 * Math.PI) / 365) * Math.floor((noon - yearStart) / DAY);
+  const equation = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const tilt = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const rad = Math.PI / 180;
+  const cos = Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(tilt)) - Math.tan(lat * rad) * Math.tan(tilt);
+  const half = Math.acos(cos) / rad;
+  const clock = (minutes) => new Date(noon - DAY / 2 + minutes * 60000).toISOString().slice(11, 16);
+  return { sunrise: clock(720 - 4 * (lon + half) - equation), sunset: clock(720 - 4 * (lon - half) - equation) };
+}
+
 // ── For a wedding ────────────────────────────────────────────
 
 /** The town used: the studio's choice, else one named in the addresses. */
@@ -148,7 +164,7 @@ export const weatherPlace = (g) => placeNamed(g.weatherPlace) || placeFor(g);
 export function weatherFrame(g) {
   const place = g.showWeather && g.date ? weatherPlace(g) : null;
   if (!place || daysUntil(g.date) < 0) return null;
-  return { place: place.name };
+  return { place: place.name, ...sunTimes(place, g.date) };
 }
 
 /** { kind: "forecast" | "usual", high, low, … }, or null when it cannot be had. */

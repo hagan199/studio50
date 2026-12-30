@@ -36,7 +36,7 @@ export function SchedulePicturesEditor({ galleryId, pictures, onChange, onStored
 /** The weather shows by itself; the studio can hide it or correct the town. */
 export function WeatherEditor({ draft, found, places, onChange }) {
   const place = draft.weatherPlace || found;
-  let status = `Guests see the weather in ${place}, in a small box just before the RSVP.`;
+  let status = `Guests see the weather in ${place}, just before the RSVP.`;
   if (!draft.showWeather) status = 'Not on the page.';
   else if (!draft.date) status = 'Add the wedding date in the Welcome tab first.';
   else if (!place) status = 'Not on the page yet: choose the town below.';
