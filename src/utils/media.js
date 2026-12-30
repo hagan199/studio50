@@ -1,5 +1,12 @@
 // Helpers shared by Latest Content, team portfolios and their CMS editors.
 
+/** A copy of `list` with one item moved up (-1) or down (1). */
+export function moveItem(list, index, step) {
+  const next = [...list];
+  [next[index], next[index + step]] = [next[index + step], next[index]];
+  return next;
+}
+
 export const newId = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
 /**

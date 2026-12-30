@@ -7,6 +7,7 @@ import ContactSection from '../components/sections/ContactSection';
 import GalleryGate from '../components/weddings/GalleryGate';
 import GalleryView from '../components/weddings/GalleryView';
 import WeddingHero from '../components/weddings/WeddingHero';
+import { weddingTheme } from '../utils/weddingColors';
 import { coupleNames } from '../utils/weddings';
 import '../components/graduation/Graduation.css';
 import '../components/weddings/Weddings.css';
@@ -115,7 +116,7 @@ export default function WeddingGalleryPage() {
       <a className="skip-link" href="#main">Skip to content</a>
       <Navbar />
       <main id="main">
-        {state.status === 'loading' && <WeddingHero hero={null} />}
+        {state.status === 'loading' && <WeddingHero hero={null} couple />}
         {state.status === 'problem' && (
           <WeddingHero hero={{ label: 'Weddings', headline: heading, subheadline: message }}>
             <div className="hero-buttons">
@@ -123,6 +124,8 @@ export default function WeddingGalleryPage() {
             </div>
           </WeddingHero>
         )}
+        {/* The couple's colours: only their own sections, not the menu or footer. */}
+        <div className="wed-theme" style={weddingTheme(state.wedding?.colors)}>
         {state.status === 'locked' && <GalleryGate key={slug} wedding={state.wedding} onUnlock={unlock} />}
         {state.status === 'open' && (
           <GalleryView
@@ -133,8 +136,10 @@ export default function WeddingGalleryPage() {
             onLeave={leave}
             onUnlock={unlock}
             downloadError={downloadError}
+            preview={preview}
           />
         )}
+        </div>
         <ContactSection />
       </main>
       {preview && state.status === 'open' && (

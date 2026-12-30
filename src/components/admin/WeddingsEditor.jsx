@@ -106,14 +106,20 @@ function GalleryList({ galleries, onOpen, onCreated, onDeleted }) {
 
 /* ─────────────── Public Weddings page text ─────────────── */
 
-function BlockText({ block, onChange, visibleLabel }) {
+function BlockText({ block, onChange, visibleLabel, story = false }) {
   return (
     <>
       <div className="admin-grid-2">
         <Field label="Eyebrow label"><Input value={block.label} onChange={(v) => onChange({ label: v })} /></Field>
         <Field label="Heading"><Input value={block.heading} onChange={(v) => onChange({ heading: v })} /></Field>
       </div>
-      <Field label="Description"><Area value={block.description} onChange={(v) => onChange({ description: v })} /></Field>
+      {story ? (
+        <Field label="Description or story" hint="A sentence or two sits under the heading. A longer text, such as a couple’s story, gets its own section. Leave a blank line between paragraphs.">
+          <Area rows={8} limit={8000} value={block.description} onChange={(v) => onChange({ description: v })} />
+        </Field>
+      ) : (
+        <Field label="Description"><Area limit={1000} value={block.description} onChange={(v) => onChange({ description: v })} /></Field>
+      )}
       <label className="admin-checkbox">
         <input type="checkbox" checked={block.visible !== false} onChange={(e) => onChange({ visible: e.target.checked })} />
         {visibleLabel}
@@ -143,7 +149,7 @@ function PageEditor({ page, onChange }) {
       </Section>
 
       <Section title="Weddings Page — How It Works" count={experience.items.length}>
-        <BlockText block={experience} onChange={(c) => patch('experience', c)} visibleLabel="Show this section on the page" />
+        <BlockText block={experience} onChange={(c) => patch('experience', c)} visibleLabel="Show this section on the page" story />
         {experience.items.map((item, i) => {
           const set = (changes) => setSteps(experience.items.map((x, j) => (j === i ? { ...x, ...changes } : x)));
           return (

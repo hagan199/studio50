@@ -20,6 +20,14 @@ function formatTime(time) {
 
 export const formatTimeRange = (start, end) => [start, end].filter(Boolean).map(formatTime).join(' – ');
 
+/** "10:00 AM – 4:00 PM" for everything on the wedding day itself. */
+export function dayTimes({ date, events }) {
+  const day = events.filter((e) => e.startTime && (!e.date || e.date === date));
+  const start = day.map((e) => e.startTime).sort()[0];
+  const end = day.map((e) => e.endTime || e.startTime).sort().at(-1);
+  return start ? formatTimeRange(start, end > start ? end : '') : '';
+}
+
 /** Events grouped by day and put in time order; those without a time come last. */
 export function scheduleDays({ events = [], date }) {
   const days = new Map();
@@ -43,10 +51,65 @@ export function mapHref({ mapUrl, venue, address }) {
   return query ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}` : '';
 }
 
+/**
+ * When the countdown ends: the first event on the wedding day, else the start
+ * of that day. Times are read as Ghana time (UTC), wherever the guest is.
+ */
+export function weddingStart({ date, events = [] }) {
+  if (!date) return null;
+  const times = events.filter((e) => e.startTime && (!e.date || e.date === date)).map((e) => e.startTime).sort();
+  return new Date(`${date}T${times[0] || '00:00'}:00Z`).getTime();
+}
+
+/**
+ * Digits for a wa.me link, from a number typed any usual way or a pasted link:
+ * "050 134 5492", "+233 50 134 5492", "https://wa.me/233501345492".
+ * Local numbers are taken as Ghanaian. "" when it cannot be a phone number.
+ */
+export function whatsappNumber(raw) {
+  const typed = String(raw || '').trim();
+  let digits = typed.replace(/\?.*$/, '').replace(/\D/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  else if (/^0\d{9}$/.test(digits)) digits = `233${digits.slice(1)}`;
+  else if (/^\d{9}$/.test(digits) && !typed.startsWith('+')) digits = `233${digits}`;
+  digits = digits.replace(/^2330(\d{9})$/, '233$1');
+  return /^[1-9]\d{9,14}$/.test(digits) ? digits : '';
+}
+
+export function rsvpLink(contact, wedding) {
+  const number = whatsappNumber(contact.whatsapp || contact.phone);
+  if (!number) return '';
+  const day = wedding.date ? ` on ${formatWeddingDate(wedding.date)}` : '';
+  const text = `Hello${contact.name ? ` ${contact.name}` : ''}, I would like to RSVP for ${coupleNames(wedding)}’s wedding${day}.`;
+  return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+}
+
+/**
+ * Stories are often pasted as one long block. Break those into paragraphs of a
+ * few sentences each so they can be read; paragraphs already typed are kept.
+ */
+export function storyText(text) {
+  return String(text || '').split('\n').map((line) => {
+    if (line.length < 450) return line;
+    const sentences = line.match(/[^.!?…]+(?:[.!?…]+["”’)]*\s*|$)/g) || [line];
+    const paragraphs = [''];
+    sentences.forEach((sentence, i) => {
+      paragraphs[paragraphs.length - 1] += sentence;
+      const next = sentences[i + 1];
+      const rest = sentences.slice(i + 1).join('').length;
+      // Not after "Dr." or "St.", nor where the next words don't start a sentence.
+      const ends = /\s$/.test(sentence) && !/(^|\s)[A-Z][a-z]{0,3}\.\s*$/.test(sentence) && /^["“‘'(]*[A-Z]/.test(next || '');
+      if (ends && paragraphs.at(-1).length >= 220 && rest >= 120) paragraphs.push('');
+    });
+    return paragraphs.map((p) => p.trim()).join('\n\n');
+  }).join('\n');
+}
+
 export const DEFAULT_HEADINGS = {
   story: 'Our Story',
   schedule: 'Order of Events',
-  details: 'Wedding Details',
+  details: 'When & Where',
+  rsvp: 'Will you celebrate with us?',
   videos: 'Wedding Films',
   photos: 'The Photographs',
 };

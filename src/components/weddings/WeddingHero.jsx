@@ -5,18 +5,21 @@ import '../sections/HeroSection.css';
 
 /**
  * Still-image hero for the Weddings page and for each couple's gallery.
- * `children` replaces the default call-to-action buttons.
+ * `couple` is the cover of a couple's own page: centred, low on the picture so
+ * their faces stay clear. `children` replaces the default buttons.
  */
-export default function WeddingHero({ hero, compact = false, children }) {
+export default function WeddingHero({ hero, couple = false, children }) {
   if (!hero) {
     return (
-      <section className="hero wed-hero">
+      <section className={`hero wed-hero${couple ? ' wed-hero--couple' : ''}`}>
         <div className="hero__bg"><div className="skeleton-block dark wed-hero__skeleton" /></div>
       </section>
     );
   }
+  // Long names are set smaller so they don't climb over the couple's faces.
+  const long = couple && hero.headline.length > 26 ? ' wed-hero--long' : '';
   return (
-    <section className={`hero wed-hero${compact ? ' wed-hero--compact' : ''}`} aria-label={hero.headline}>
+    <section className={`hero wed-hero${couple ? ' wed-hero--couple' : ''}${long}`} aria-label={hero.headline}>
       <div className="hero__bg">
         {hero.imageUrl && (
           <div className="hero__slide active">

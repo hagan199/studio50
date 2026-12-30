@@ -3,6 +3,8 @@ import api from '../../utils/api';
 import useAdminSave from '../../hooks/useAdminSave';
 import AdminToast from './AdminToast';
 import AdminSaveBar from './AdminSaveBar';
+import WeddingColorsEditor from './WeddingColorsEditor';
+import WeddingContactsEditor from './WeddingContactsEditor';
 import WeddingEventEditor from './WeddingEventEditor';
 import WeddingPhotoManager from './WeddingPhotoManager';
 import WeddingVideoManager from './WeddingVideoManager';
@@ -33,6 +35,10 @@ const toDraft = (g) => ({
   events: g.events,
   videos: g.videos,
   details: g.details,
+  rsvpNote: g.rsvpNote,
+  contacts: g.contacts,
+  colors: g.colors,
+  showCountdown: g.showCountdown,
   collections: g.collections,
   photos: g.photos,
 });
@@ -304,17 +310,35 @@ export default function WeddingGalleryEditor({ id, initialPassword = '', onBack 
           <Field label="Wedding date"><Input type="date" value={draft.date} onChange={(v) => set({ date: v })} /></Field>
           <Field label="Location"><Input value={draft.location} onChange={(v) => set({ location: v })} placeholder="e.g. Kumasi, Ghana" /></Field>
         </div>
+        <label className="admin-checkbox">
+          <input type="checkbox" checked={draft.showCountdown} onChange={(e) => set({ showCountdown: e.target.checked })} />
+          Show the countdown under the cover image
+        </label>
+        <p className="grad-admin-note">It counts to the first event on the wedding date, or to the start of that day if no time is set. After the wedding it says “Happily married since”.</p>
         <CoverField gallery={gallery} onChange={setGallery} />
         <Field label="Welcome message" hint="One or two sentences. Visible before the password is entered.">
-          <Area value={draft.intro} onChange={(v) => set({ intro: v })} placeholder="Thank you for celebrating with us." />
+          <Area limit={600} value={draft.intro} onChange={(v) => set({ intro: v })} placeholder="Thank you for celebrating with us." />
         </Field>
         <Field label="Hashtag (optional)"><Input value={draft.hashtag} onChange={(v) => set({ hashtag: v })} placeholder="#AbenaAndSamuel2026" /></Field>
         <Field label="Their story / description" hint="Leave a blank line between paragraphs. Start lines with “- ” for a bullet list.">
-          <Area rows={6} value={draft.story} onChange={(v) => set({ story: v })} />
+          <Area rows={8} limit={8000} value={draft.story} onChange={(v) => set({ story: v })} />
         </Field>
       </Section>
 
+      <WeddingColorsEditor colors={draft.colors} names={coupleNames(draft)} onChange={(colors) => set({ colors })} />
+
       <WeddingEventEditor draft={draft} onChange={set} />
+
+      <WeddingContactsEditor
+        galleryId={id}
+        draft={draft}
+        onChange={set}
+        onPatchContact={(contactId, changes) => {
+          setDraft((prev) => ({ ...prev, contacts: prev.contacts.map((c) => (c.id === contactId ? { ...c, ...changes } : c)) }));
+          setDirty(true);
+        }}
+        onUploadingChange={setUploading}
+      />
 
       <Section title="More Details" count={draft.details.length}>
         <p className="grad-admin-note">Optional cards for anything else, e.g. accommodation, gifts, contacts or livestream.</p>

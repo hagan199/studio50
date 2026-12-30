@@ -4,6 +4,7 @@ export const WEDDING_ACCEPT = 'image/jpeg,image/png,image/webp,image/avif';
 const PREVIEW_EDGE = 2000;
 const THUMB_EDGE = 700;
 const COVER_EDGE = 2400;
+const CONTACT_EDGE = 640;
 
 const canvasJpeg = (canvas, quality) =>
   new Promise((resolve, reject) => {
@@ -80,14 +81,19 @@ export async function uploadWeddingVideo(galleryId, file, onProgress) {
   return res.data;
 }
 
-export async function uploadWeddingCover(galleryId, file) {
+/** `name` is both the form field and the kind of picture. */
+async function uploadPicture(galleryId, path, name, file, edge) {
   const bitmap = await decode(file);
   const form = new FormData();
   try {
-    form.append('cover', await canvasJpeg(drawScaled(bitmap, COVER_EDGE), 0.86), 'cover.jpg');
+    form.append(name, await canvasJpeg(drawScaled(bitmap, edge), 0.86), `${name}.jpg`);
   } finally {
     bitmap.close?.();
   }
-  const res = await api.post(`/api/weddings/admin/galleries/${galleryId}/cover`, form, { headers: multipart });
+  const res = await api.post(`/api/weddings/admin/galleries/${galleryId}/${path}`, form, { headers: multipart });
   return res.data;
 }
+
+export const uploadWeddingCover = (galleryId, file) => uploadPicture(galleryId, 'cover', 'cover', file, COVER_EDGE);
+/** Returns { photo, photoUrl } to put on the contact; saved with the gallery. */
+export const uploadContactPhoto = (galleryId, file) => uploadPicture(galleryId, 'contact-photo', 'photo', file, CONTACT_EDGE);

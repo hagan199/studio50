@@ -3,7 +3,7 @@ import { Area, Field, Input } from './weddingFields';
 import { newId } from '../../utils/media';
 import { DEFAULT_HEADINGS, formatTimeRange, formatWeddingDate } from '../../utils/weddings';
 
-const HEADING_LABELS = { story: 'Story', schedule: 'Schedule', details: 'Details', videos: 'Videos', photos: 'Photographs' };
+const HEADING_LABELS = { story: 'Story', schedule: 'Schedule', details: 'Date, venue and dress code', rsvp: 'RSVP', videos: 'Videos', photos: 'Photographs' };
 const FORMAT_HINT = 'Leave a blank line between paragraphs. Start lines with “- ” for a bullet list.';
 const MAP_HINT = 'Optional. Without it, the directions button searches Google Maps for the venue and address.';
 

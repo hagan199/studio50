@@ -98,7 +98,10 @@ const clock = (v) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v || "") ? v : "");
 //   public:  photos and videos can be viewed as well
 const VISIBILITY = ["private", "details", "public"];
 const visibility = (v) => (VISIBILITY.includes(v) ? v : "private");
-const HEADING_KEYS = ["story", "schedule", "details", "videos", "photos"];
+const HEADING_KEYS = ["story", "schedule", "details", "rsvp", "videos", "photos"];
+// Each couple's own page colours; an empty one falls back to Studio50's.
+const COLOR_KEYS = ["accent", "dark", "soft"];
+const hexColor = (v) => (/^#[0-9a-f]{6}$/i.test(v || "") ? v.toLowerCase() : "");
 
 const slugPart = (value) =>
   String(value ?? "")
@@ -147,6 +150,8 @@ const teaser = (g, audience = "public") => ({
   intro: g.intro,
   visibility: g.visibility,
   coverUrl: coverLink(g, audience),
+  colors: g.colors,
+  showCountdown: g.showCountdown,
 });
 
 const photoView = (g, p, audience) => ({
@@ -169,8 +174,13 @@ const videoView = (g, v, audience) => ({
   url: v.ext ? mediaUrl(g, v.id, "video", audience) : v.url,
 });
 
-/** The event information the studio types in, without any media. */
-const infoView = (g) => ({
+const contactView = (g, c, audience) => ({
+  ...c,
+  photoUrl: c.photo ? mediaUrl(g, c.photo, "contact", audience) : "",
+});
+
+/** The event information the studio types in, and who to reply to. */
+const infoView = (g, audience) => ({
   location: g.location,
   venue: g.venue,
   address: g.address,
@@ -182,6 +192,8 @@ const infoView = (g) => ({
   headings: g.headings,
   events: g.events,
   details: g.details,
+  rsvpNote: g.rsvpNote,
+  contacts: g.contacts.map((c) => contactView(g, c, audience)),
 });
 
 /** `audience` "public" is a visitor without the password. */
@@ -190,7 +202,7 @@ const openView = (g, audience) => {
   const showMedia = unlocked || g.visibility === "public";
   return {
     ...teaser(g, audience),
-    ...infoView(g),
+    ...infoView(g, audience),
     unlocked,
     mediaLocked: !showMedia && g.photos.length + g.videos.length > 0,
     collections: showMedia ? g.collections : [],
@@ -224,8 +236,10 @@ const adminSummary = (g) => ({
 
 const adminView = (g) => ({
   ...adminSummary(g),
-  ...infoView(g),
+  ...infoView(g, "admin"),
   intro: g.intro,
+  colors: g.colors,
+  showCountdown: g.showCountdown,
   collections: g.collections,
   videos: g.videos.map((v) => ({ ...videoView(g, v, "admin"), name: v.name || "" })),
   passwordChangedAt: g.passwordChangedAt,
@@ -342,10 +356,13 @@ const photoFile = (p, variant) => (variant === "original" ? `${p.id}-original${p
 
 const videoFile = (v) => `${v.id}-video${v.ext}`;
 
+const contactFile = (photo) => `contact-${photo}.jpg`;
+const photoRef = (v) => (/^[0-9a-f]{16}$/.test(v || "") ? v : "");
+
 /** What a link without the password may open. */
 const isPublicMedia = (g, variant) =>
   isOpenToGuests(g) &&
-  (variant === "cover" || (g.visibility === "public" && ["thumb", "preview", "video"].includes(variant)));
+  (variant === "cover" || (variant === "contact" && g.visibility !== "private") || (g.visibility === "public" && ["thumb", "preview", "video"].includes(variant)));
 
 async function sendZip(res, gallery, part) {
   const photos = zipParts(gallery.photos)[part];
@@ -399,6 +416,12 @@ router.get("/media/:galleryId/:item/:variant", handle(async (req, res) => {
   if (variant === "cover") {
     if (!gallery.cover) throw new HttpError(404, "Not found");
     file = gallery.cover;
+    res.type("image/jpeg");
+  } else if (variant === "contact") {
+    // The CMS also shows a picture that was uploaded but not saved yet.
+    const known = link.audience === "admin" || gallery.contacts.some((c) => c.photo === item);
+    if (!known || !photoRef(item)) throw new HttpError(404, "Not found");
+    file = contactFile(item);
     res.type("image/jpeg");
   } else if (gallery.videos.some((v) => v.id === item)) {
     const video = gallery.videos.find((v) => v.id === item);
@@ -461,6 +484,8 @@ admin.put("/page", handle(async (req, res) => {
     },
     experience: {
       ...heading(experience),
+      // Can hold a couple's whole story, so it has more room than the others.
+      description: str(experience.description, 8000),
       items: list(experience.items, 12).map((i) => ({ id: itemId(i.id), title: str(i.title, 200), text: str(i.text, 1000) })),
     },
     showcase: heading(showcase),
@@ -560,9 +585,29 @@ admin.patch("/galleries/:id", handle(async (req, res) => {
       .map((c) => ({ id: itemId(c.id), name: line(c.name, 60) }))
       .filter((c) => c.name),
   };
+  // Newer fields: left alone when a CMS tab from before they existed saves.
+  if (body.colors && typeof body.colors === "object") {
+    fields.colors = Object.fromEntries(COLOR_KEYS.map((key) => [key, hexColor(body.colors[key])]));
+  }
+  if (typeof body.showCountdown === "boolean") fields.showCountdown = body.showCountdown;
+  if (typeof body.rsvpNote === "string") fields.rsvpNote = str(body.rsvpNote, 1000);
+  if (Array.isArray(body.contacts)) {
+    fields.contacts = list(body.contacts, 20).map((c) => ({
+      id: itemId(c.id),
+      name: line(c.name, 120),
+      role: line(c.role, 120),
+      phone: line(c.phone, 40),
+      whatsapp: line(c.whatsapp, 80),
+      email: line(c.email, 200),
+      photo: photoRef(c.photo),
+    }));
+  }
   const albumIds = new Set(fields.collections.map((c) => c.id));
+  let unusedPhotos = [];
 
-  sendGallery(res, await updateGallery(req.params.id, (g) => {
+  const saved = await updateGallery(req.params.id, (g) => {
+    const kept = new Set((fields.contacts || g.contacts).map((c) => c.photo));
+    unusedPhotos = g.contacts.map((c) => c.photo).filter((photo) => photo && !kept.has(photo));
     Object.assign(g, fields);
     // `photos` carries order, caption and album. Photos it does not mention
     // (e.g. uploaded from another tab meanwhile) are kept, at the end.
@@ -595,7 +640,11 @@ admin.patch("/galleries/:id", handle(async (req, res) => {
       }
     }
     g.videos = [...videos, ...uploads.values()];
-  }));
+  });
+  if (saved) {
+    await Promise.all(unusedPhotos.map((photo) => fs.rm(path.join(galleryDir(saved.id), contactFile(photo)), { force: true })));
+  }
+  sendGallery(res, saved);
 }));
 
 admin.delete("/galleries/:id", handle(async (req, res) => {
@@ -770,5 +819,15 @@ admin.post("/galleries/:id/cover/from-photo", handle(async (req, res) => {
 }));
 
 admin.delete("/galleries/:id/cover", handle(async (req, res) => sendGallery(res, await replaceCover(req.params.id))));
+
+// ── Admin: RSVP contacts ─────────────────────────────────────
+
+// Only stores the picture; the contact using it is saved with the gallery.
+admin.post("/galleries/:id/contact-photo", withUpload(["photo"], async (req, res, { photo: file }) => {
+  await requireJpeg(file);
+  const photo = newId();
+  await fs.rename(file.path, path.join(galleryDir(req.params.id), contactFile(photo)));
+  res.status(201).json({ photo, photoUrl: mediaUrl(getGallery(req.params.id), photo, "contact", "admin") });
+}));
 
 export default router;

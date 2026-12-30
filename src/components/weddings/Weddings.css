@@ -6,15 +6,108 @@
 
 /* ── Hero ── */
 .wed-hero { background: linear-gradient(135deg, #0d0d0d 0%, #1e1e1e 60%, #2a1515 100%); }
-.wed-hero--compact { min-height: 82vh; }
-.wed-hero__skeleton { position: absolute; inset: 0; border-radius: 0; }
 
-.wed-hashtag {
-  margin-top: 18px;
-  color: #fff;
-  font-weight: 600;
-  letter-spacing: 0.5px;
+/* A couple's own cover: words centred and low, faces kept in the frame */
+.wed-hero--couple { min-height: max(100vh, 760px); align-items: flex-end; }
+.wed-hero--couple .hero__slide-img { object-position: center 28%; }
+
+.wed-hero--couple .hero__overlay {
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.88) 0%, rgba(0, 0, 0, 0.62) 32%, rgba(0, 0, 0, 0.12) 66%, rgba(0, 0, 0, 0.2) 100%);
 }
+
+.wed-hero--couple .hero__inner { padding: 160px 0 40px; }
+
+.wed-hero--couple .hero__content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 900px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.wed-hero--couple .hero-label { margin-bottom: 14px; }
+.wed-hero--couple .hero-heading { text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+.wed-hero--long .hero-heading { font-size: clamp(2rem, 3.4vw, 3rem); letter-spacing: -1px; }
+.wed-hero--couple .hero-divider { margin: 16px 0; background: var(--wed-accent, linear-gradient(90deg, #fb3131, #ff7a7a)); }
+.wed-hero--couple .section-paragraph { max-width: 640px; text-align: center; text-wrap: balance; }
+.wed-hero--couple .hero-buttons { justify-content: center; margin-top: 26px; }
+
+/* Time, venue and dress code on the cover */
+.wed-facts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 28px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.wed-hero--couple .wed-gate { width: 100%; margin: 26px auto 0; }
+.wed-hero--couple .wed-gate__label { justify-content: center; }
+
+/* Chosen colours (utils/weddingColors.js) on filled buttons */
+.wed-theme .hero-btn.primary {
+  background: var(--wed-accent, var(--color-primary-red, #fb3131));
+  border-color: var(--wed-accent, var(--color-primary-red, #fb3131));
+  color: var(--wed-accent-ink, #fff);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+}
+
+.wed-theme .hero-btn.primary:hover { box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35); }
+.wed-theme .grad-filter.is-active { background: var(--wed-dark, #171717); border-color: var(--wed-dark, #171717); }
+
+/* ── Countdown ── */
+.wed-countdown {
+  padding: 52px 5% 56px;
+  background: var(--wed-dark, #171717);
+  color: #fff;
+  text-align: center;
+}
+
+.wed-countdown__label {
+  color: var(--wed-accent-on-dark, #ff8a8a);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.wed-countdown__units {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 170px));
+  justify-content: center;
+  margin: 26px 0 24px;
+}
+
+.wed-countdown__unit { padding: 4px 6px; }
+.wed-countdown__unit + .wed-countdown__unit { border-left: 1px solid rgba(255, 255, 255, 0.18); }
+
+.wed-countdown__number {
+  display: block;
+  font-family: var(--font-family-main);
+  font-size: clamp(2.1rem, 6.5vw, 4.4rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1.5px;
+  line-height: 1.05;
+}
+
+.wed-countdown__name {
+  display: block;
+  margin-top: 8px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: clamp(0.68rem, 2.4vw, 0.85rem);
+  letter-spacing: 1px;
+}
+
+.wed-countdown__date { color: rgba(255, 255, 255, 0.85); font-size: 1.05rem; }
+.wed-countdown__label + .wed-countdown__date { margin-top: 10px; color: #fff; font-size: clamp(1.4rem, 3.5vw, 2rem); font-weight: 700; letter-spacing: -0.5px; }
+.wed-hero__skeleton { position: absolute; inset: 0; border-radius: 0; }
 
 /* ── Password gate ── */
 .wed-gate {
@@ -121,6 +214,7 @@
 
 /* ── How it works ── */
 .wed-experience { background: #f6f5f2; }
+.wed-experience--after-story { padding: 88px 0; background: #fff; }
 
 .wed-steps {
   display: grid;
@@ -246,7 +340,71 @@
 .wed-card__link svg { transition: transform 0.3s ease; }
 .wed-card:hover .wed-card__link svg { transform: translateX(4px); }
 
-/* ── Story and details ── */
+/* ── Love story on the Weddings page ── */
+.wed-lovestory {
+  padding: 120px 0 128px;
+  background: var(--wed-soft, #f6f5f2);
+}
+
+.wed-lovestory__inner {
+  width: 90%;
+  max-width: 1240px;
+  margin: 0 auto;
+}
+
+.wed-lovestory__header { margin-bottom: 60px; text-align: center; }
+.wed-lovestory__header .grad-header__title { font-size: clamp(2.6rem, 6vw, 4.4rem); }
+
+.wed-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  margin-top: 26px;
+  color: var(--wed-accent, var(--color-primary-red, #fb3131));
+}
+
+.wed-ornament::before,
+.wed-ornament::after {
+  content: '';
+  width: min(130px, 22vw);
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.wed-lovestory__text {
+  max-width: 820px;
+  margin: 0 auto;
+  color: #444;
+  font-size: 1.15rem;
+  line-height: 2;
+}
+
+.wed-lovestory__text > * + * { margin-top: 1.5em; }
+
+.wed-lovestory__text > p:first-child::first-letter {
+  float: left;
+  margin: 0.08em 0.12em 0 0;
+  color: var(--color-primary-red, #fb3131);
+  font-family: var(--font-family-main);
+  font-size: 4.3em;
+  font-weight: 800;
+  line-height: 0.8;
+}
+
+@media screen and (min-width: 992px) {
+  .wed-lovestory__text--columns {
+    max-width: none;
+    columns: 2;
+    column-gap: 88px;
+    column-rule: 1px solid rgba(0, 0, 0, 0.12);
+  }
+
+  .wed-lovestory__text--columns > * { break-inside: avoid; }
+}
+
+/* ── A couple's own story ── */
 .wed-story { background: #fff; }
 
 .wed-story__inner {
@@ -263,9 +421,12 @@
   line-height: 1.8;
 }
 
+.wed-story + .wed-details,
+.wed-story + .wed-schedule { padding-top: 0; }
+
 /* ── Schedule ── */
 .wed-schedule { background: #fff; }
-.wed-story + .wed-schedule { padding-top: 0; }
+.wed-details + .wed-schedule { padding-top: 0; }
 
 .wed-day {
   max-width: 860px;
@@ -321,7 +482,8 @@
 .wed-event__dress strong { color: #444; }
 
 /* ── Films ── */
-.wed-videos { background: #0d0d0d; }
+.wed-videos { background: var(--wed-dark, #0d0d0d); }
+.wed-videos .grad-header__label { color: var(--wed-accent-on-dark, var(--color-primary-red, #fb3131)); }
 .wed-videos .grad-header__title { color: #fff; }
 
 .wed-videos__grid {
@@ -380,7 +542,8 @@
 
 .wed-video__caption button:hover { color: #fff; }
 
-.wed-details { background: #f6f5f2; }
+.wed-details { background: #fff; }
+.wed-details .wed-detail { border-top: 3px solid var(--wed-accent, var(--color-primary-red, #fb3131)); }
 
 .wed-details__grid {
   display: grid;
@@ -399,6 +562,96 @@
 }
 
 .wed-detail__link:hover { text-decoration: underline; }
+
+/* ── RSVP ── */
+.wed-rsvp { background: var(--wed-soft, #f6f5f2); }
+.wed-rsvp__note { text-align: center; }
+
+.wed-rsvp__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 540px));
+  justify-content: center;
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wed-contact {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 26px;
+  padding: 22px;
+  border: 1px solid rgba(0, 0, 0, 0.07);
+  border-radius: var(--radius-card, 16px);
+  background: #fff;
+}
+
+.wed-contact__photo {
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--wed-dark, #171717);
+}
+
+.wed-contact__photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+
+.wed-contact__photo span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: #fff;
+  font-size: 2.2rem;
+  font-weight: 700;
+}
+
+.wed-contact__name {
+  color: var(--color-black, #171717);
+  font-size: 1.4rem;
+  letter-spacing: -0.4px;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+
+.wed-contact__role { margin: 4px 0 0; color: var(--color-primary-red, #fb3131); font-size: 0.92rem; font-weight: 600; }
+
+.wed-contact__line {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 8px;
+  color: #444;
+  overflow-wrap: anywhere;
+}
+
+.wed-contact__line:hover { text-decoration: underline; }
+
+.wed-contact__whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 16px;
+  padding: 11px 20px;
+  border-radius: 50px;
+  background: #25d366;
+  color: #06301a;
+  font-size: 0.95rem;
+  font-weight: 700;
+  transition: background 0.2s ease;
+}
+
+.wed-contact__whatsapp:hover { background: #1fbd5a; }
+
+.wed-rsvp__empty {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 22px 26px;
+  border: 2px dashed rgba(0, 0, 0, 0.2);
+  border-radius: 14px;
+  color: #555;
+  text-align: center;
+}
 
 /* ── Photographs ── */
 .wed-download-all {
@@ -500,9 +753,38 @@
 /* ── Mobile ── */
 @media screen and (max-width: 767px) {
   .wed-hero .hero__inner { padding-top: 130px; padding-bottom: 72px; }
+  .wed-hero--couple { min-height: max(100svh, 760px); }
+  .wed-hero--couple .hero__inner { padding: 130px 0 36px; }
+  .wed-hero--couple .hero-buttons { flex-flow: row wrap; width: 100%; gap: 10px; margin-top: 22px; }
+  .wed-hero--couple .hero-btn { flex: 1 1 40%; padding: 14px 10px; }
+  .wed-hero--couple .hero-btn.primary { flex-basis: 100%; }
+  .wed-hero--long .hero-heading { font-size: 1.6rem; letter-spacing: -0.5px; }
+  .wed-hero--couple .hero-label { padding: 8px 16px; font-size: 0.68rem; letter-spacing: 1.5px; }
+  .wed-facts { gap: 4px 20px; margin-top: 10px; font-size: 0.88rem; }
+  .wed-countdown { padding: 40px 5% 44px; }
+  .wed-lovestory { padding: 80px 0 84px; }
+  .wed-lovestory__header { margin-bottom: 40px; }
+  .wed-lovestory__text { font-size: 1.05rem; line-height: 1.9; }
+  .wed-contact { grid-template-columns: 104px minmax(0, 1fr); gap: 18px; padding: 16px; }
+  .wed-contact__name { font-size: 1.2rem; }
   .wed-gate__row { flex-direction: column; }
   .wed-event { grid-template-columns: minmax(0, 1fr); padding: 24px 0; }
   .wed-step, .wed-detail { padding: 26px 22px; }
   .wed-photo__download { top: 6px; right: 6px; }
   .wed-download-all { flex-direction: column; }
+}
+
+@media (max-width: 360px) {
+  .wed-contact { grid-template-columns: 84px minmax(0, 1fr); gap: 14px; }
+}
+
+/* Phones held sideways: keep the names on the first screen */
+@media (max-height: 500px) and (orientation: landscape) {
+  .wed-hero--couple { min-height: 100vh; min-height: 100svh; }
+  .wed-hero--couple .hero__inner { padding: 104px 0 24px; }
+  .wed-hero--couple .hero-label { margin-bottom: 8px; }
+  .wed-hero--couple .hero-divider { margin: 10px 0; }
+  .wed-hero--couple .hero-buttons { margin-top: 16px; }
+  .wed-hero--couple .hero-btn,
+  .wed-hero--couple .hero-btn.primary { flex: 0 1 auto; width: auto; padding: 12px 22px; }
 }

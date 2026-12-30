@@ -27,6 +27,10 @@ const ADDED_FIELDS = {
   headings: {},
   events: [],
   videos: [],
+  contacts: [],
+  rsvpNote: "",
+  colors: {},
+  showCountdown: true,
 };
 
 const galleries = new Map(); // id -> record (write-through cache of gallery.json)

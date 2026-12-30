@@ -13,9 +13,20 @@ export function Field({ label, hint, children }) {
 export const Input = ({ value, onChange, ...rest }) => (
   <input className="admin-field__input" value={value ?? ''} onChange={(e) => onChange(e.target.value)} {...rest} />
 );
-export const Area = ({ value, onChange, rows = 2, ...rest }) => (
-  <textarea className="admin-field__textarea" rows={rows} value={value ?? ''} onChange={(e) => onChange(e.target.value)} {...rest} />
-);
+/** With `limit`, says how much room is left: longer text would be cut off. */
+export const Area = ({ value, onChange, rows = 2, limit, ...rest }) => {
+  const used = (value ?? '').length;
+  return (
+    <>
+      <textarea className="admin-field__textarea" rows={rows} value={value ?? ''} onChange={(e) => onChange(e.target.value)} {...rest} />
+      {limit && used > limit * 0.8 && (
+        <span className={`wed-admin-limit${used > limit ? ' is-over' : ''}`} role="status">
+          {used > limit ? `Too long: the last ${used - limit} characters will not be saved. Please shorten it.` : `${used} of ${limit} characters`}
+        </span>
+      )}
+    </>
+  );
+};
 
 export const VISIBILITY_OPTIONS = [
   ['public', 'Public — anyone can see the event details, photos and videos'],

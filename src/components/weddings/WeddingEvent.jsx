@@ -1,6 +1,6 @@
 import FormattedText from '../ui/FormattedText';
 import GradSectionHeader from '../graduation/GradSectionHeader';
-import { formatTimeRange, formatWeddingDate, mapHref, scheduleDays, sectionHeading } from '../../utils/weddings';
+import { dayTimes, formatTimeRange, formatWeddingDate, mapHref, scheduleDays, sectionHeading } from '../../utils/weddings';
 import { safeHref } from '../../utils/media';
 
 function MapLink({ place, children = 'Get directions' }) {
@@ -45,10 +45,11 @@ export function WeddingSchedule({ wedding }) {
   );
 }
 
-/** Venue, dress code, directions and any extra cards the studio added. */
+/** Date, venue, dress code, directions and any extra cards the studio added. */
 export function WeddingDetails({ wedding }) {
-  const { venue, address, location, mapUrl, dressCode, directions, details } = wedding;
+  const { date, venue, address, location, mapUrl, dressCode, directions, details } = wedding;
   const cards = [
+    date && { id: 'date', title: 'Date & Time', text: [formatWeddingDate(date, { weekday: 'long' }), dayTimes(wedding)].filter(Boolean).join('\n') },
     (venue || address || mapUrl) && {
       id: 'venue',
       title: 'Venue',
@@ -70,7 +71,7 @@ export function WeddingDetails({ wedding }) {
   return (
     <section className="grad-section wed-details" id="wedding-details">
       <div className="grad-container">
-        <GradSectionHeader label="The Day" heading={sectionHeading(wedding, 'details')} />
+        <GradSectionHeader label="Wedding Details" heading={sectionHeading(wedding, 'details')} />
         <div className="wed-details__grid">
           {cards.map((card) => (
             <div key={card.id} className="wed-detail" data-animate="fade-up">
