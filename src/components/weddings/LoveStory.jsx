@@ -6,12 +6,12 @@ export const STORY_FROM = 240;
 /** Longer stories run in two columns on wide screens. */
 const TWO_COLUMNS_FROM = 480;
 
-/** The love story, on the Weddings page and on every couple's own page, which opens it with a big first letter. */
-export default function LoveStory({ label, heading, text, bigInitial = false }) {
+/** The love story, on the Weddings page and on every couple's own page. */
+export default function LoveStory({ label, heading, text }) {
   const { length } = text.trim();
   const style = [
     'wed-lovestory__text',
-    length <= STORY_FROM ? 'wed-lovestory__text--short' : bigInitial && 'wed-lovestory__text--initial',
+    length <= STORY_FROM && 'wed-lovestory__text--short',
     length > TWO_COLUMNS_FROM && 'wed-lovestory__text--columns',
   ].filter(Boolean).join(' ');
   return (

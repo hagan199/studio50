@@ -56,6 +56,7 @@ export function weddingTheme(colors) {
     '--wed-accent-ink': contrast(chosen.accent, '#ffffff') >= 3.4 ? '#ffffff' : '#171717',
     '--wed-accent-on-dark': readable(chosen.accent, dark, 4.5, '#ffffff'),
     '--wed-dark': dark,
+    '--wed-nav': mix(dark, '#ffffff', 0.14), // the couple's menu, a shade off the countdown below it
     '--wed-soft': soft,
     // The names the shared section styles already use.
     '--color-primary-red': onLight,

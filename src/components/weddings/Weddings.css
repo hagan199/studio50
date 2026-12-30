@@ -41,8 +41,7 @@
   position: sticky;
   top: 88px;
   z-index: 50;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-  background: var(--wed-dark, #171717);
+  background: var(--wed-nav, #373737);
 }
 
 .wed-nav ul { display: flex; justify-content: center; gap: 12px; margin: 0; padding: 0 5%; list-style: none; }
@@ -53,7 +52,7 @@
   align-items: center;
   height: 54px;
   padding: 0 20px;
-  color: rgba(255, 255, 255, 0.82);
+  color: rgba(255, 255, 255, 0.9);
   font-size: 0.98rem;
   font-weight: 500;
   text-decoration: none;
@@ -431,16 +430,6 @@
 
 .wed-lovestory__text--short { text-align: center; text-wrap: balance; }
 
-.wed-lovestory__text--initial > p:first-child::first-letter {
-  float: left;
-  margin: 0.08em 0.12em 0 0;
-  color: var(--color-primary-red, #fb3131);
-  font-family: var(--font-family-main);
-  font-size: 4.3em;
-  font-weight: 800;
-  line-height: 0.8;
-}
-
 @media screen and (min-width: 992px) {
   .wed-lovestory__text--columns {
     max-width: none;
@@ -645,15 +634,28 @@
 .wed-contact__role { margin: 4px 0 0; color: var(--color-primary-red, #fb3131); font-size: 0.92rem; font-weight: 600; }
 
 .wed-contact__line {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: fit-content;
   max-width: 100%;
-  margin-top: 8px;
+  margin-top: 10px;
   color: #444;
-  overflow-wrap: anywhere;
 }
 
-.wed-contact__line:hover { text-decoration: underline; }
+.wed-contact__line span { min-width: 0; overflow-wrap: anywhere; }
+.wed-contact__line:hover span { text-decoration: underline; }
+
+.wed-contact__line svg {
+  flex: none;
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--wed-soft, #f6f5f2);
+  color: var(--color-primary-red, #fb3131);
+}
 
 .wed-contact__whatsapp {
   display: inline-flex;
@@ -814,7 +816,9 @@
   .wed-nav ul { padding: 0 2px; }
   .wed-nav a { padding: 0 4px; font-size: 0.78rem; }
   .wed-nav a[aria-current]::after { right: 4px; left: 4px; }
-  .wed-contact { grid-template-columns: 84px minmax(0, 1fr); gap: 14px; }
+  .wed-contact { grid-template-columns: 76px minmax(0, 1fr); gap: 12px; }
+  .wed-contact__line { gap: 7px; font-size: 0.92rem; }
+  .wed-contact__line svg { width: 26px; height: 26px; padding: 6px; }
 }
 
 /* Phones held sideways: keep the names on the first screen */
