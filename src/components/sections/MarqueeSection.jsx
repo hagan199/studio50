@@ -10,8 +10,8 @@ const words = (text) => String(text ?? '').toLowerCase().match(/[a-z0-9]+/g) || 
 
 /**
  * Text for a panel: the panel's own description, else the one written for the
- * same service in Admin > Services. Names there can differ slightly ("Website
- * Design" / "Website Development"), so the first word is enough to match.
+ * same service in Admin > Services. Names there can differ slightly ("Live
+ * Productions" / "Live Streaming"), so the first word is enough to match.
  */
 function describe(category, services) {
   if (category.description) return category.description;

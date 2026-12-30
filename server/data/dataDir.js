@@ -40,6 +40,8 @@ export async function initDataDir() {
   await runMigration("menu.json", "weddings-menu-link", addWeddingsMenuLink);
   await runMigration("content.json", "team-homepage-section", addTeamHomepageSection);
   await runMigration("content.json", "hide-legacy-cta-section", hideLegacyCtaSection);
+  await runMigration("content.json", "custom-software-panel", renameWebsitePanel);
+  await runMigration("services.json", "custom-software-service", renameWebsiteService);
 }
 
 /**
@@ -146,6 +148,34 @@ function hideLegacyCtaSection(content) {
   if (!cta || cta.visible === false) return "Homepage CTA section already hidden";
   cta.visible = false;
   return "Hid homepage CTA section (content kept; re-enable in Page Layout)";
+}
+
+/** Homepage "Our Services" panel: Website Development becomes Custom Software. */
+function renameWebsitePanel(content) {
+  const categories = Array.isArray(content.marquee?.categories) ? content.marquee.categories : [];
+  const panel = categories.find((c) => /^website (design|development)$/i.test(String(c.label ?? "").trim()));
+  if (!panel) return "No website panel to rename";
+  panel.label = "Custom Software";
+  return "Renamed the website panel to Custom Software";
+}
+
+/**
+ * The matching entry in Admin > Services, which supplies the panel's text.
+ * Wording comes from the repo default; a description an admin has rewritten
+ * is kept.
+ */
+async function renameWebsiteService(services) {
+  const items = Array.isArray(services.items) ? services.items : [];
+  const item = items.find((s) => /^website (design|development)$/i.test(String(s.title ?? "").trim()));
+  if (!item) return "No website service to rename";
+
+  const defaults = JSON.parse(await fs.readFile(path.join(defaultDir, "services.json"), "utf-8"));
+  const next = defaults.items.find((s) => s.title === "Custom Software");
+  item.title = next.title;
+  if (!item.description || item.description === "Modern, responsive websites that convert visitors into customers.") {
+    item.description = next.description;
+  }
+  return "Renamed the website service to Custom Software";
 }
 
 /**
