@@ -100,6 +100,30 @@ export const uploadWeddingCover = (galleryId, file) => uploadPicture(galleryId, 
 /** Returns { photo, photoUrl } to put on the contact; saved with the gallery. */
 export const uploadContactPhoto = (galleryId, file) => uploadPicture(galleryId, 'contact-photo', 'photo', file, CONTACT_EDGE);
 
+const SHARE_SIZE = [1200, 630]; // what WhatsApp and Facebook ask for
+
+/** Cut the link preview from the first cover picture, as positioned for computers. */
+export async function uploadSharePicture(gallery) {
+  const cover = gallery.covers.find((c) => !c.video);
+  const bitmap = await createImageBitmap(await (await fetch(cover.url)).blob());
+  const [width, height] = SHARE_SIZE;
+  const canvas = Object.assign(document.createElement('canvas'), { width, height });
+  const form = new FormData();
+  try {
+    const scale = Math.max(width / bitmap.width, height / bitmap.height) * cover.zoom;
+    const [w, h] = [width / scale, height / scale];
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(bitmap, ((bitmap.width - w) * cover.x) / 100, ((bitmap.height - h) * cover.y) / 100, w, h, 0, 0, width, height);
+    // Chat apps skip pictures that are too heavy.
+    form.append('cut', gallery.shareCut);
+    form.append('picture', await canvasJpeg(canvas, 0.8), 'share.jpg');
+  } finally {
+    bitmap.close?.();
+  }
+  return (await api.post(`/api/weddings/admin/galleries/${gallery.id}/share-picture`, form, { headers: multipart })).data;
+}
+
 const isVideoFile = (file) => file.type.startsWith('video/') || /\.(mp4|m4v|webm|mov)$/i.test(file.name);
 
 /** Some phone videos only play on that brand of phone: better to hear it now. */

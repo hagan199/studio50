@@ -9,12 +9,13 @@ import WeddingContactsEditor from './WeddingContactsEditor';
 import WeddingEventEditor from './WeddingEventEditor';
 import WeddingPhotoManager from './WeddingPhotoManager';
 import WeddingVideoManager from './WeddingVideoManager';
+import WeddingShareEditor from './WeddingShareEditor';
 import WeddingTabs, { TabLink, TabPanel } from './WeddingTabs';
 import { Section, LoadingSkeleton } from './AdminSection';
 import { Area, BoldToggle, Field, GalleryStatus, HeadingField, Input, VisibilityField, suggestPassword } from './weddingFields';
 import { newId } from '../../utils/media';
 import { uploadErrorMessage } from '../../utils/imageUpload';
-import { COVER_ACCEPT, uploadCoverFiles, uploadWeddingCover, uploadWeddingCoverVideo } from '../../utils/weddingUpload';
+import { COVER_ACCEPT, uploadCoverFiles, uploadSharePicture, uploadWeddingCover, uploadWeddingCoverVideo } from '../../utils/weddingUpload';
 import { coupleNames, galleryPath } from '../../utils/weddings';
 
 /** The part of a gallery that is edited here and stored with "Save Changes". */
@@ -41,6 +42,8 @@ const toDraft = (g) => ({
   events: g.events,
   videos: g.videos,
   details: g.details,
+  shareTitle: g.shareTitle,
+  shareText: g.shareText,
   rsvpNote: g.rsvpNote,
   contacts: g.contacts,
   colors: g.colors,
@@ -206,6 +209,17 @@ export default function WeddingGalleryEditor({ id, initialPassword = '', onBack 
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty, uploading]);
+
+  // Keep the picture for link previews in step with the saved cover. If it
+  // fails, the preview simply uses the whole cover picture.
+  const cutTried = useRef('');
+  useEffect(() => {
+    if (!gallery?.shareCut || gallery.shareReady || cutTried.current === gallery.shareCut) return;
+    cutTried.current = gallery.shareCut;
+    uploadSharePicture(gallery)
+      .then(({ shareCut, shareReady }) => setGallery((prev) => (prev.shareCut === shareCut ? { ...prev, shareReady } : prev)))
+      .catch((err) => console.warn('Link preview picture:', err.message));
+  }, [gallery]);
 
   const { saving, toast, save } = useAdminSave(async () => {
     if (!draft) return;
@@ -472,6 +486,8 @@ export default function WeddingGalleryEditor({ id, initialPassword = '', onBack 
           </label>
           <p className="grad-admin-note">Ask the couple first: this shows their names, date, cover and welcome message to everyone. The wedding must also be published.</p>
         </Section>
+
+        <WeddingShareEditor draft={draft} defaults={gallery.shareDefaults} link={`${window.location.host}${galleryPath(gallery.slug)}`} onChange={set} />
 
         <WeddingColorsEditor colors={draft.colors} names={coupleNames(draft)} onChange={(colors) => set({ colors })} />
       </TabPanel>

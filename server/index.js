@@ -16,8 +16,9 @@ import seoRoutes from "./routes/seo.js";
 import graduationRoutes from "./routes/graduation.js";
 import videosRoutes from "./routes/videos.js";
 import teamRoutes from "./routes/team.js";
-import weddingsRoutes from "./routes/weddings.js";
+import weddingsRoutes, { sharePreview } from "./routes/weddings.js";
 import { initWeddingStore } from "./utils/weddingStore.js";
+import { withShareTags } from "./utils/sharePreview.js";
 import { initDataDir } from "./data/dataDir.js";
 
 dotenv.config();
@@ -118,9 +119,23 @@ if (process.env.NODE_ENV === "production" || hasDist) {
   // Unknown /assets files (e.g. a bundle from a previous deploy) must 404
   // instead of receiving index.html as "JavaScript".
   app.use("/assets", (req, res) => res.status(404).end());
+  const indexFile = path.join(distDir, "index.html");
+  // A couple's link shows their names and picture when it is sent in a chat.
+  app.get(["/weddings/:slug", "/weddings/:slug/:view"], async (req, res, next) => {
+    try {
+      const preview = sharePreview(req.params.slug, `${req.protocol}://${req.get("host")}`);
+      if (!preview) return next();
+      const html = await fs.promises.readFile(indexFile, "utf-8");
+      noCacheHtml(res);
+      res.type("html").send(withShareTags(html, preview));
+    } catch (err) {
+      console.warn("[weddings] Link preview failed:", err.message);
+      next();
+    }
+  });
   app.get("*", (req, res) => {
     noCacheHtml(res);
-    res.sendFile(path.join(distDir, "index.html"));
+    res.sendFile(indexFile);
   });
 }
 

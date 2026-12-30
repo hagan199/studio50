@@ -37,6 +37,9 @@ const ADDED_FIELDS = {
   endTime: "",
   bold: {},
   covers: [],
+  shareTitle: "",
+  shareText: "",
+  shareCut: "",
 };
 
 /** Where a new cover picture starts: a little above the middle, for the faces. */

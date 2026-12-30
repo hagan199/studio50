@@ -31,6 +31,7 @@ import {
   updateGallery,
 } from "../utils/weddingStore.js";
 import { coupleSlug } from "../utils/weddingSlug.js";
+import { defaultShare, shareWords } from "../utils/sharePreview.js";
 import { buildZip, crc32File, downloadName, sniffImage, sniffVideo, zipParts } from "../utils/weddingFiles.js";
 
 const pagePath = getDataPath("weddings.json");
@@ -134,6 +135,12 @@ const coverLink = (g, audience) => (firstPicture(g.covers) ? mediaUrl(g, firstPi
 const setCovers = (g, covers) => {
   g.covers = covers;
   g.cover = firstPicture(covers) ? coverFile(firstPicture(covers)) : "";
+};
+
+/** Names the picture and position a link preview is cut from. */
+const shareCut = (g) => {
+  const c = firstPicture(g.covers);
+  return c ? [c.id.replace("cover-", ""), c.x, c.y, c.zoom].join("_") : "";
 };
 
 const within = (v, min, max, fallback) => (Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback);
@@ -246,6 +253,11 @@ const adminView = (g) => ({
   showCountdown: g.showCountdown,
   showDetails: g.showDetails,
   bold: g.bold,
+  shareTitle: g.shareTitle,
+  shareText: g.shareText,
+  shareDefaults: defaultShare(g),
+  shareCut: shareCut(g),
+  shareReady: g.shareCut === shareCut(g),
   covers: g.covers.map((c) => coverView(g, c, "admin")),
   collections: g.collections,
   videos: g.videos.map((v) => ({ ...videoView(g, v, "admin"), name: v.name || "" })),
@@ -326,6 +338,30 @@ router.post("/g/:slug/unlock", handle(async (req, res) => {
   startSession(req, res, current);
   sendOpenGallery(res, current, "guest");
 }));
+
+// The picture in link previews. Public like the cover itself, and only while
+// the wedding is open. Its address never expires: chat apps fetch it later.
+const SHARE_FILE = "share.jpg";
+router.get("/g/:slug/share.jpg", handle(async (req, res) => {
+  const gallery = guestGallery(req);
+  const cover = firstPicture(gallery.covers);
+  if (!cover) throw new HttpError(404, "Not found");
+  const file = gallery.shareCut === shareCut(gallery) ? SHARE_FILE : coverFile(cover);
+  res.set({ "Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, nofollow" });
+  res.type("image/jpeg").sendFile(path.join(galleryDir(gallery.id), file));
+}));
+
+/** What a chat app shows for a couple's link, or null for the site's own preview. */
+export function sharePreview(slug, origin) {
+  const gallery = findBySlug(slug);
+  if (!gallery || !isOpenToGuests(gallery)) return null;
+  const cut = shareCut(gallery);
+  return {
+    ...shareWords(gallery),
+    url: `${origin}/weddings/${gallery.slug}`,
+    image: cut && { url: `${origin}/api/weddings/g/${gallery.slug}/share.jpg?v=${cut}${gallery.shareCut === cut ? "" : "-full"}`, exact: gallery.shareCut === cut },
+  };
+}
 
 router.post("/g/:slug/lock", handle(async (req, res) => {
   const gallery = findBySlug(req.params.slug);
@@ -610,6 +646,8 @@ admin.patch("/galleries/:id", handle(async (req, res) => {
   if (typeof body.endTime === "string") fields.endTime = clock(body.endTime);
   if (typeof body.showCountdown === "boolean") fields.showCountdown = body.showCountdown;
   if (typeof body.showDetails === "boolean") fields.showDetails = body.showDetails;
+  if (typeof body.shareTitle === "string") fields.shareTitle = line(body.shareTitle, 90);
+  if (typeof body.shareText === "string") fields.shareText = line(body.shareText, 200);
   if (typeof body.rsvpNote === "string") fields.rsvpNote = str(body.rsvpNote, 1000);
   if (Array.isArray(body.contacts)) {
     fields.contacts = list(body.contacts, 20).map((c) => ({
@@ -838,6 +876,16 @@ admin.post("/galleries/:id/cover/from-photo", handle(async (req, res) => {
     if (!photo) throw new HttpError(404, "Photo not found");
     await fs.copyFile(path.join(galleryDir(g.id), photoFile(photo, "preview")), target);
   }, { first: true }));
+}));
+
+// The CMS cuts the link preview from the first cover picture; `cut` says from which.
+admin.post("/galleries/:id/share-picture", withUpload(["picture"], async (req, res, { picture }) => {
+  await requireJpeg(picture);
+  sendGallery(res, await updateGallery(req.params.id, async (g) => {
+    if (req.body.cut !== shareCut(g)) throw new HttpError(409, "The cover has changed meanwhile");
+    await fs.rename(picture.path, path.join(galleryDir(g.id), SHARE_FILE));
+    g.shareCut = req.body.cut;
+  }));
 }));
 
 admin.post("/galleries/:id/cover-video", withUpload(["video"], async (req, res, { video }) => {
