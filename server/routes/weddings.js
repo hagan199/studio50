@@ -132,6 +132,13 @@ const isOpenToGuests = (g) => g.published && g.accessEnabled && Boolean(g.passwo
 
 // ── What each audience gets to see ───────────────────────────
 
+/**
+ * Named after the stored file, so a replaced cover gets a new address. Browsers
+ * keep media until its link expires and would go on showing the old picture.
+ */
+const coverLink = (g, audience) =>
+  (g.cover ? mediaUrl(g, g.cover.replace(/\.\w+$/, ""), "cover", audience) : "");
+
 /** Before the password: only what the couple's invitation already says. */
 const teaser = (g, audience = "public") => ({
   partnerOne: g.partnerOne,
@@ -139,7 +146,7 @@ const teaser = (g, audience = "public") => ({
   date: g.date,
   intro: g.intro,
   visibility: g.visibility,
-  coverUrl: g.cover ? mediaUrl(g, "cover", "cover", audience) : "",
+  coverUrl: coverLink(g, audience),
 });
 
 const photoView = (g, p, audience) => ({
@@ -212,7 +219,7 @@ const adminSummary = (g) => ({
   photoCount: g.photos.length,
   videoCount: g.videos.length,
   bytes: [...g.photos, ...g.videos].reduce((sum, item) => sum + (item.size || 0), 0),
-  coverUrl: g.cover ? mediaUrl(g, "cover", "cover", "admin") : "",
+  coverUrl: coverLink(g, "admin"),
 });
 
 const adminView = (g) => ({
