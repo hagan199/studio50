@@ -383,7 +383,9 @@
 
 .wed-lovestory__text > * + * { margin-top: 1.5em; }
 
-.wed-lovestory__text > p:first-child::first-letter {
+.wed-lovestory__text--short { text-align: center; text-wrap: balance; }
+
+.wed-lovestory__text--initial > p:first-child::first-letter {
   float: left;
   margin: 0.08em 0.12em 0 0;
   color: var(--color-primary-red, #fb3131);
@@ -403,26 +405,6 @@
 
   .wed-lovestory__text--columns > * { break-inside: avoid; }
 }
-
-/* ── A couple's own story ── */
-.wed-story { background: #fff; }
-
-.wed-story__inner {
-  width: 90%;
-  max-width: 680px;
-  margin: 0 auto;
-}
-
-.wed-story__inner .grad-header { margin-bottom: 32px; }
-
-.wed-story__inner .formatted-text {
-  color: #444;
-  font-size: 1.1rem;
-  line-height: 1.8;
-}
-
-.wed-story + .wed-details,
-.wed-story + .wed-schedule { padding-top: 0; }
 
 /* ── Schedule ── */
 .wed-schedule { background: #fff; }

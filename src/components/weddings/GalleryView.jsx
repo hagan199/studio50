@@ -5,7 +5,7 @@ import Lightbox from '../graduation/Lightbox';
 import { DownloadIcon } from '../graduation/icons';
 import { coupleNames, dayTimes, formatWeddingDate, scheduleDays, sectionHeading, weddingStart } from '../../utils/weddings';
 import { formatBytes } from '../../utils/imageUpload';
-import FormattedText from '../ui/FormattedText';
+import LoveStory from './LoveStory';
 import PasswordForm from './PasswordForm';
 import { WeddingDetails, WeddingSchedule } from './WeddingEvent';
 import WeddingCountdown from './WeddingCountdown';
@@ -84,14 +84,7 @@ export default function GalleryView({ wedding, onDownload, onImageError, onLeave
       </WeddingHero>
 
       <WeddingCountdown wedding={wedding} />
-      {wedding.story.trim() && (
-        <section className="grad-section wed-story">
-          <div className="wed-story__inner">
-            <GradSectionHeader label={names} heading={sectionHeading(wedding, 'story')} />
-            <div data-animate="fade-up"><FormattedText text={wedding.story} justify /></div>
-          </div>
-        </section>
-      )}
+      {wedding.story.trim() && <LoveStory label={names} heading={sectionHeading(wedding, 'story')} text={wedding.story} />}
       <WeddingDetails wedding={wedding} />
       <WeddingSchedule wedding={wedding} />
       <WeddingRsvp wedding={wedding} preview={preview} onImageError={onImageError} />
