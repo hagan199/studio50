@@ -42,6 +42,7 @@ export async function initDataDir() {
   await runMigration("content.json", "hide-legacy-cta-section", hideLegacyCtaSection);
   await runMigration("content.json", "custom-software-panel", renameWebsitePanel);
   await runMigration("services.json", "custom-software-service", renameWebsiteService);
+  await runMigration("services.json", "custom-software-text", updateCustomSoftwareText);
 }
 
 /**
@@ -176,6 +177,17 @@ async function renameWebsiteService(services) {
     item.description = next.description;
   }
   return "Renamed the website service to Custom Software";
+}
+
+/** Fuller Custom Software wording; skipped if an admin has rewritten the text. */
+async function updateCustomSoftwareText(services) {
+  const first = "Tailored systems, mobile apps, professional websites and database management for your business.";
+  const item = Array.isArray(services.items) && services.items.find((s) => s.description === first);
+  if (!item) return "Custom Software text already current or edited";
+
+  const defaults = JSON.parse(await fs.readFile(path.join(defaultDir, "services.json"), "utf-8"));
+  item.description = defaults.items.find((s) => s.title === "Custom Software").description;
+  return "Updated the Custom Software text";
 }
 
 /**
