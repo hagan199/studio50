@@ -85,7 +85,7 @@ function AccessPanel({ gallery, busy, onAccess, onPassword }) {
 
   return (
     <Section title="Sharing & Access" defaultOpen>
-      <Field label="Page link">
+      <Field label="Page link" hint="Made from the couple’s names. If you change the names, the link changes too, and the earlier one still works.">
         <div className="wed-admin-row">
           <input className="admin-field__input" value={link} readOnly onFocus={(e) => e.target.select()} />
           <CopyButton text={link}>Copy link</CopyButton>
@@ -124,10 +124,6 @@ function AccessPanel({ gallery, busy, onAccess, onPassword }) {
         <button type="button" className="admin-btn admin-btn--secondary" disabled={busy}
           onClick={() => confirmAccess('sign-out-guests', 'Sign out all guests? They can come back in with the current password.')}>
           Sign out all guests
-        </button>
-        <button type="button" className="admin-btn admin-btn--secondary" disabled={busy}
-          onClick={() => confirmAccess('new-link', 'Create a new link? The current link will stop working for everyone who has it.')}>
-          Create new link
         </button>
       </div>
       <p className="grad-admin-note">

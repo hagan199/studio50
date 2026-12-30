@@ -337,9 +337,9 @@ export const GUIDES = [
     id: 'wedding-share', path: '/admin/weddings', title: 'Share a wedding, or change its password', about: 'Link, password, stop access', keywords: 'guests send whatsapp link revoke forgot reset security',
     steps: [
       ...openWedding,
-      { target: { panel: 'Sharing & Access', field: 'Page link' }, act: true, title: 'The couple’s link', body: 'Send this to the couple. The page must be published before it works for them.', do: 'Press Copy link, then paste it into a message.' },
+      { target: { panel: 'Sharing & Access', field: 'Page link' }, act: true, title: 'The couple’s link', body: 'It’s simply their names, so it’s easy to read out or print. Send this to the couple. The page must be published before it works for them.', do: 'Press Copy link, then paste it into a message.' },
       { target: { panel: 'Sharing & Access', field: 'Change password' }, act: true, title: 'Forgotten the password?', body: 'Nobody can look up the old one, but you can set a new one here. Everyone then has to enter the new password.', do: 'Only press Change if you want a new password.' },
-      { target: { panel: 'Sharing & Access', css: '.wed-admin-actions' }, title: 'If something goes wrong', body: 'Revoke all access closes the page to everyone at once. Create new link makes the old link stop working. Both take effect immediately, so I’ve locked these buttons during the guide.' },
+      { target: { panel: 'Sharing & Access', css: '.wed-admin-actions' }, title: 'If something goes wrong', body: 'Revoke all access closes the page to everyone at once. Sign out all guests makes everyone enter the password again. Both take effect immediately, so I’ve locked these buttons during the guide.' },
     ],
   },
 

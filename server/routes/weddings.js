@@ -1,7 +1,6 @@
 import { Router } from "express";
 import multer from "multer";
 import bcrypt from "bcryptjs";
-import crypto from "crypto";
 import path from "path";
 import fs from "fs/promises";
 import { Readable } from "stream";
@@ -23,6 +22,7 @@ import {
   createGallery,
   deleteGallery,
   findBySlug,
+  newSlug,
   galleryDir,
   getGallery,
   newId,
@@ -30,6 +30,7 @@ import {
   tmpDir,
   updateGallery,
 } from "../utils/weddingStore.js";
+import { coupleSlug } from "../utils/weddingSlug.js";
 import { buildZip, crc32File, downloadName, sniffImage, sniffVideo, zipParts } from "../utils/weddingFiles.js";
 
 const pagePath = getDataPath("weddings.json");
@@ -105,23 +106,6 @@ const COLOR_KEYS = ["accent", "dark", "soft"];
 // Which of the one-line details the page shows in bold.
 const BOLD_KEYS = ["date", "time", "venue"];
 const hexColor = (v) => (/^#[0-9a-f]{6}$/i.test(v || "") ? v.toLowerCase() : "");
-
-const slugPart = (value) =>
-  String(value ?? "")
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 30);
-
-// Readable names plus a random ending, so knowing the couple is not enough to
-// find their gallery. No look-alike characters: links also get typed by hand.
-const SLUG_CHARS = "abcdefghjkmnpqrstuvwxyz23456789";
-function newSlug({ partnerOne, partnerTwo }) {
-  const code = Array.from({ length: 10 }, () => SLUG_CHARS[crypto.randomInt(SLUG_CHARS.length)]).join("");
-  return [slugPart(partnerOne), slugPart(partnerTwo), code].filter(Boolean).join("-");
-}
 
 async function hashPassword(password) {
   if (typeof password !== "string" || password.trim().length < PASSWORD_MIN) {
@@ -296,7 +280,7 @@ function guestGallery(req) {
 }
 
 const sendOpenGallery = (res, gallery, audience) =>
-  res.json({ status: "open", refreshInMs: VIEW_REFRESH_MS, wedding: openView(gallery, audience) });
+  res.json({ status: "open", slug: gallery.slug, refreshInMs: VIEW_REFRESH_MS, wedding: openView(gallery, audience) });
 
 // ?preview=1 with an admin token opens drafts without the password.
 router.get("/g/:slug", handle(async (req, res) => {
@@ -308,7 +292,7 @@ router.get("/g/:slug", handle(async (req, res) => {
   const gallery = guestGallery(req);
   if (hasSession(req, gallery)) return sendOpenGallery(res, gallery, "guest");
   if (gallery.visibility !== "private") return sendOpenGallery(res, gallery, "public");
-  res.json({ status: "locked", wedding: teaser(gallery) });
+  res.json({ status: "locked", slug: gallery.slug, wedding: teaser(gallery) });
 }));
 
 router.post("/g/:slug/unlock", handle(async (req, res) => {
@@ -373,7 +357,6 @@ router.post("/g/:slug/download", handle(async (req, res) => {
 
 // ── Media (signed links only) ────────────────────────────────
 
-const coupleSlug = (g) => [slugPart(g.partnerOne), slugPart(g.partnerTwo)].filter(Boolean).join("-") || "wedding";
 
 const photoFile = (p, variant) => (variant === "original" ? `${p.id}-original${p.ext}` : `${p.id}-${variant}.jpg`);
 
@@ -543,7 +526,8 @@ admin.post("/galleries", handle(async (req, res) => {
   const now = new Date().toISOString();
   const gallery = await createGallery({
     id: newId(),
-    slug: newSlug(couple),
+    slug: newSlug({ ...couple, date: weddingDate(req.body.date) }),
+    oldSlugs: [],
     ...couple,
     date: weddingDate(req.body.date),
     location: "",
@@ -712,7 +696,6 @@ const ACCESS_ACTIONS = {
   revoke: (g) => { g.accessEnabled = false; g.accessVersion += 1; },
   restore: (g) => { g.accessEnabled = true; },
   "sign-out-guests": (g) => { g.accessVersion += 1; },
-  "new-link": (g) => { g.slug = newSlug(g); g.accessVersion += 1; },
 };
 
 admin.post("/galleries/:id/access", handle(async (req, res) => {

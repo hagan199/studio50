@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import api from '../utils/api';
 import Navbar from '../components/layout/Navbar';
 import BackToTop from '../components/ui/BackToTop';
@@ -8,7 +8,7 @@ import GalleryGate from '../components/weddings/GalleryGate';
 import GalleryView from '../components/weddings/GalleryView';
 import WeddingHero from '../components/weddings/WeddingHero';
 import { weddingTheme } from '../utils/weddingColors';
-import { VIEWS, coupleNames } from '../utils/weddings';
+import { VIEWS, coupleNames, viewPath } from '../utils/weddings';
 import '../components/graduation/Graduation.css';
 import '../components/weddings/Weddings.css';
 
@@ -63,6 +63,12 @@ export default function WeddingGalleryPage() {
   const onImageError = useCallback(() => {
     if (Date.now() - lastLoad.current > MIN_REFRESH_GAP_MS) load({ background: true });
   }, [load]);
+
+  // An older link still opens the page; show and share the current one.
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (state.slug && state.slug !== slug) navigate({ pathname: viewPath(state.slug, view), search: window.location.search }, { replace: true });
+  }, [state.slug, slug, view, navigate]);
 
   const title = state.wedding ? coupleNames(state.wedding) : '';
   useEffect(() => {

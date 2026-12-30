@@ -582,96 +582,97 @@
 
 /* ── RSVP ── */
 .wed-rsvp { background: var(--wed-soft, #f6f5f2); }
-.wed-rsvp__note { text-align: center; }
 
-.wed-rsvp__grid {
+.wed-rsvp__layout {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 540px));
-  justify-content: center;
-  gap: 24px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: start;
+  gap: clamp(48px, 8vw, 120px);
 }
+
+.wed-rsvp__intro .grad-header__title { max-width: 9em; text-wrap: balance; }
+.wed-rsvp__note { max-width: 26em; margin-top: 22px; color: #555; font-size: 1.05rem; line-height: 1.75; }
+
+.wed-rsvp__list { margin: 0; padding: 0; list-style: none; border-bottom: 1px solid rgba(0, 0, 0, 0.14); }
 
 .wed-contact {
   display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
-  align-items: center;
-  gap: 26px;
-  padding: 22px;
-  border: 1px solid rgba(0, 0, 0, 0.07);
-  border-radius: var(--radius-card, 16px);
-  background: #fff;
+  grid-template: 'photo who' 1fr 'photo actions' auto / 156px minmax(0, 1fr);
+  column-gap: 32px;
+  padding: 32px 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.14);
 }
 
-.wed-contact__photo {
-  aspect-ratio: 4 / 5;
-  overflow: hidden;
-  border-radius: 12px;
-  background: var(--wed-dark, #171717);
-}
-
+.wed-contact__photo { grid-area: photo; aspect-ratio: 4 / 5; overflow: hidden; border-radius: 4px; background: rgba(0, 0, 0, 0.06); }
 .wed-contact__photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
 
 .wed-contact__photo span {
   display: grid;
   place-items: center;
   height: 100%;
-  color: #fff;
-  font-size: 2.2rem;
-  font-weight: 700;
+  color: var(--wed-dark, #171717);
+  font-size: 2.4rem;
+  font-weight: 500;
+  letter-spacing: -1px;
+  opacity: 0.55;
 }
+
+.wed-contact__who { grid-area: who; min-width: 0; padding-top: 2px; }
 
 .wed-contact__name {
   color: var(--color-black, #171717);
-  font-size: 1.4rem;
-  letter-spacing: -0.4px;
-  line-height: 1.25;
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.6px;
+  line-height: 1.15;
   overflow-wrap: break-word;
 }
 
-.wed-contact__role { margin: 4px 0 0; color: var(--color-primary-red, #fb3131); font-size: 0.92rem; font-weight: 600; }
+.wed-contact__role { margin: 7px 0 0; color: #666; font-size: 0.98rem; }
 
-.wed-contact__line {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: fit-content;
+.wed-contact__email {
+  display: inline-block;
   max-width: 100%;
   margin-top: 10px;
   color: #444;
+  font-size: 0.95rem;
+  text-decoration: underline;
+  text-decoration-color: rgba(0, 0, 0, 0.25);
+  text-underline-offset: 4px;
+  overflow-wrap: anywhere;
 }
 
-.wed-contact__line span { min-width: 0; overflow-wrap: anywhere; }
-.wed-contact__line:hover span { text-decoration: underline; }
+.wed-contact__email:hover { text-decoration-color: currentColor; }
 
-.wed-contact__line svg {
-  flex: none;
-  box-sizing: border-box;
-  width: 34px;
-  height: 34px;
-  padding: 8px;
-  border-radius: 50%;
-  background: var(--wed-soft, #f6f5f2);
-  color: var(--color-primary-red, #fb3131);
-}
+.wed-contact__actions { grid-area: actions; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 
+.wed-contact__call,
 .wed-contact__whatsapp {
   display: inline-flex;
+  flex: 1 1 190px;
   align-items: center;
-  gap: 9px;
-  margin-top: 16px;
-  padding: 11px 20px;
-  border-radius: 50px;
-  background: #25d366;
-  color: #06301a;
-  font-size: 0.95rem;
-  font-weight: 700;
-  transition: background 0.2s ease;
+  justify-content: center;
+  gap: 11px;
+  min-height: 52px;
+  padding: 0 18px;
+  border: 1px solid var(--wed-dark, #171717);
+  border-radius: var(--radius-button, 6px);
+  font-size: 0.98rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-.wed-contact__whatsapp:hover { background: #1fbd5a; }
+.wed-contact__call { color: var(--wed-dark, #171717); }
+.wed-contact__whatsapp { background: var(--wed-dark, #171717); color: #fff; }
+.wed-contact__whatsapp svg { color: #25d366; }
+.wed-contact__call:focus-visible, .wed-contact__whatsapp:focus-visible { outline: 2px solid var(--wed-accent, #fb3131); outline-offset: 3px; }
+
+@media (hover: hover) {
+  .wed-contact__call:hover { background: var(--wed-dark, #171717); color: #fff; }
+  .wed-contact__whatsapp:hover { background: var(--wed-nav, #373737); }
+}
 
 .wed-rsvp__empty {
   max-width: 620px;
@@ -797,8 +798,6 @@
   .wed-lovestory { padding: 80px 0 84px; }
   .wed-lovestory__header { margin-bottom: 40px; }
   .wed-lovestory__text { font-size: 1.05rem; line-height: 1.9; }
-  .wed-contact { grid-template-columns: 104px minmax(0, 1fr); gap: 18px; padding: 16px; }
-  .wed-contact__name { font-size: 1.2rem; }
   .wed-gate__row { flex-direction: column; }
   .wed-event { grid-template-columns: minmax(0, 1fr); padding: 24px 0; }
   .wed-step, .wed-detail { padding: 26px 22px; }
@@ -816,9 +815,18 @@
   .wed-nav ul { padding: 0 2px; }
   .wed-nav a { padding: 0 4px; font-size: 0.78rem; }
   .wed-nav a[aria-current]::after { right: 4px; left: 4px; }
-  .wed-contact { grid-template-columns: 76px minmax(0, 1fr); gap: 12px; }
-  .wed-contact__line { gap: 7px; font-size: 0.92rem; }
-  .wed-contact__line svg { width: 26px; height: 26px; padding: 6px; }
+}
+
+@media (max-width: 991px) {
+  .wed-rsvp__layout { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .wed-rsvp__intro .grad-header__title { max-width: none; }
+}
+
+/* Buttons run the full width, below the picture and the name */
+@media (max-width: 600px) {
+  .wed-contact { grid-template: 'photo who' auto 'actions actions' auto / 96px minmax(0, 1fr); column-gap: 20px; padding: 26px 0; }
+  .wed-contact__who { align-self: center; }
+  .wed-contact__actions { margin-top: 18px; }
 }
 
 /* Phones held sideways: keep the names on the first screen */

@@ -1,5 +1,4 @@
 import FormattedText from '../ui/FormattedText';
-import GradSectionHeader from '../graduation/GradSectionHeader';
 import { ComingSoon } from './WeddingEvent';
 import { rsvpLink, sectionHeading } from '../../utils/weddings';
 
@@ -9,15 +8,13 @@ const WhatsAppIcon = () => (
   </svg>
 );
 
-const LineIcon = ({ children }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+const CallIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
 );
-const CallIcon = () => <LineIcon><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" /></LineIcon>;
-const MailIcon = () => <LineIcon><rect x="2" y="4" width="20" height="16" rx="2" /><path d="m22 7-10 6L2 7" /></LineIcon>;
 
 const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
 
-/** Who to reply to: picture on the left, name and ways to reach them right. */
+/** The invitation to reply on one side, the people to reply to on the other. */
 export default function WeddingRsvp({ wedding, preview, onImageError }) {
   const contacts = wedding.contacts.filter((c) => c.name || c.phone || c.whatsapp || c.email);
   if (!contacts.length && !wedding.rsvpNote.trim() && !preview) {
@@ -26,12 +23,14 @@ export default function WeddingRsvp({ wedding, preview, onImageError }) {
 
   return (
     <section className="grad-section wed-rsvp" id="rsvp">
-      <div className="grad-container">
-        <GradSectionHeader label="RSVP" heading={sectionHeading(wedding, 'rsvp')}>
-          <FormattedText text={wedding.rsvpNote} className="grad-header__desc wed-rsvp__note" />
-        </GradSectionHeader>
+      <div className="grad-container wed-rsvp__layout">
+        <header className="wed-rsvp__intro" data-animate="fade-up">
+          <span className="grad-header__label">RSVP</span>
+          <h2 className="grad-header__title">{sectionHeading(wedding, 'rsvp')}</h2>
+          <FormattedText text={wedding.rsvpNote} className="wed-rsvp__note" />
+        </header>
         {contacts.length > 0 ? (
-          <ul className="wed-rsvp__grid">
+          <ul className="wed-rsvp__list">
             {contacts.map((c) => {
               const chat = rsvpLink(c, wedding);
               return (
@@ -41,17 +40,17 @@ export default function WeddingRsvp({ wedding, preview, onImageError }) {
                       ? <img src={c.photoUrl} alt={c.name} loading="lazy" decoding="async" onError={onImageError} />
                       : <span aria-hidden="true">{initials(c.name) || '♥'}</span>}
                   </div>
-                  <div className="wed-contact__body">
+                  <div className="wed-contact__who">
                     {c.name && <h3 className="wed-contact__name">{c.name}</h3>}
                     {c.role && <p className="wed-contact__role">{c.role}</p>}
-                    {c.phone && <a className="wed-contact__line" href={`tel:${c.phone.replace(/[^\d+]/g, '')}`} aria-label={`Call ${c.name || 'this contact'} on ${c.phone}`}><CallIcon /><span>{c.phone}</span></a>}
-                    {c.email && <a className="wed-contact__line" href={`mailto:${c.email}`}><MailIcon /><span>{c.email}</span></a>}
-                    {chat && (
-                      <a className="wed-contact__whatsapp" href={chat} target="_blank" rel="noopener noreferrer" aria-label={`Message ${c.name || 'this contact'} on WhatsApp`}>
-                        <WhatsAppIcon /> WhatsApp
-                      </a>
-                    )}
+                    {c.email && <a className="wed-contact__email" href={`mailto:${c.email}`}>{c.email}</a>}
                   </div>
+                  {(c.phone || chat) && (
+                    <div className="wed-contact__actions">
+                      {c.phone && <a className="wed-contact__call" href={`tel:${c.phone.replace(/[^\d+]/g, '')}`} aria-label={`Call ${c.name || 'this contact'} on ${c.phone}`}><CallIcon /><span>{c.phone}</span></a>}
+                      {chat && <a className="wed-contact__whatsapp" href={chat} target="_blank" rel="noopener noreferrer" aria-label={`Message ${c.name || 'this contact'} on WhatsApp`}><WhatsAppIcon /><span>WhatsApp</span></a>}
+                    </div>
+                  )}
                 </li>
               );
             })}

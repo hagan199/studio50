@@ -3,6 +3,7 @@ import fs from "fs/promises";
 import crypto from "crypto";
 import { dataDir } from "../data/dataDir.js";
 import { uploadsDir } from "./uploads.js";
+import { coupleSlug, freeSlug } from "./weddingSlug.js";
 
 // Private wedding storage. Each gallery is one folder holding gallery.json and
 // its photos. It lives next to the CMS data (so it is on the persistent volume
@@ -80,11 +81,40 @@ export async function initWeddingStore() {
       console.warn(`[weddings] Could not read gallery ${entry.name}:`, err.message);
     }
   }
+  await shortenLinks();
+}
+
+/**
+ * Links used to end in random characters. Give those weddings a link of just
+ * their names, once; the link already sent to guests keeps working.
+ */
+async function shortenLinks() {
+  const older = allGalleries().filter((g) => !g.oldSlugs).sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
+  for (const g of older) {
+    const next = { ...g, oldSlugs: [] };
+    moveLink(next);
+    galleries.set(g.id, next);
+    await write(next).catch((err) => console.warn(`[weddings] Could not save the new link of ${g.id}:`, err.message));
+  }
 }
 
 export const allGalleries = () => [...galleries.values()];
 export const getGallery = (id) => galleries.get(id) || null;
-export const findBySlug = (slug) => allGalleries().find((g) => g.slug === slug) || null;
+/** By its link, or by one it had before. */
+export const findBySlug = (slug) =>
+  allGalleries().find((g) => g.slug === slug) || allGalleries().find((g) => g.oldSlugs?.includes(slug)) || null;
+
+/** A link for this couple that no other wedding uses or used. */
+export const newSlug = (couple) =>
+  freeSlug(couple, (slug) => allGalleries().some((g) => g.id !== couple.id && (g.slug === slug || g.oldSlugs?.includes(slug))));
+
+/** Point a wedding's link at its current names; the previous link still opens it. */
+function moveLink(g) {
+  const slug = newSlug(g);
+  if (slug === g.slug) return;
+  g.oldSlugs = [...new Set([...g.oldSlugs, g.slug])].filter((old) => old !== slug);
+  g.slug = slug;
+}
 
 async function write(record) {
   const target = path.join(galleryDir(record.id), "gallery.json");
@@ -120,6 +150,7 @@ export function updateGallery(id, mutate) {
     if (!current) return null;
     const next = structuredClone(current);
     await mutate(next);
+    if (coupleSlug(next) !== coupleSlug(current)) moveLink(next);
     next.updatedAt = new Date().toISOString();
     await write(next);
     return next;
